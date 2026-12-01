@@ -61,7 +61,7 @@ docker compose down -v       # supprime les données locales
 
 ## Bootstrap
 
-Le module `layers/bootstrap` initialise, dans cet ordre :
+Le module `layers/bootstrap/` initialise, dans cet ordre :
 
 1. attente de PostgreSQL, ArangoDB et SeaweedFS ;
 2. migrations PostgreSQL (Alembic si `alembic.ini`, sinon scripts SQL) ;
