@@ -1,9 +1,9 @@
 import os
 
 
-class MinioConfig:
+class SeaweedConfig:
     """
-    Central configuration for MinIO.
+    Central configuration for SeaweedFS.
     Defines endpoints + all system buckets in one place.
     """
 
@@ -11,20 +11,21 @@ class MinioConfig:
 
         # CONNECTION CONFIG
 
-        self.endpoint = os.getenv("MINIO_ENDPOINT", "minio:9000")
-        self.access_key = os.getenv("MINIO_ACCESS_KEY")
-        self.secret_key = os.getenv("MINIO_SECRET_KEY")
-        self.secure = os.getenv("MINIO_SECURE", "False").lower() == "true"
+        self.endpoint = os.getenv("SEAWEED_ENDPOINT", "http://seaweedfs:8333")
+        self.access_key = os.getenv("SEAWEED_ACCESS_KEY", "cons")
+        self.secret_key = os.getenv("SEAWEED_SECRET_KEY", "cons-secret")
+        self.secure = os.getenv("SEAWEED_SECURE", "False").lower() == "true"
+        self.region = os.getenv("SEAWEED_REGION", "us-east-1")
 
         # BUCKET STATE (SYSTEM DESIGN)
 
-        self.main_bucket = os.getenv("MINIO_BUCKET", "dash-storage")
-        self.evaluation_bucket = os.getenv("MINIO_EVALUATIONS_BUCKET", "evaluations")
-        self.courses_pdf_bucket = os.getenv("MINIO_COURSES_PDF_BUCKET", "courses-pdf")
-        self.courses_video_bucket = os.getenv("MINIO_COURSES_VIDEO_BUCKET", "courses-video")
-        self.images_bucket = os.getenv("MINIO_IMAGES_BUCKET", "images")
-        self.logs_bucket = os.getenv("MINIO_LOGS_BUCKET", "logs")
-        self.backups_bucket = os.getenv("MINIO_BACKUPS_BUCKET", "backups")
+        self.main_bucket = os.getenv("SEAWEED_BUCKET", "dash-storage")
+        self.evaluation_bucket = os.getenv("SEAWEED_EVALUATIONS_BUCKET", "evaluations")
+        self.courses_pdf_bucket = os.getenv("SEAWEED_COURSES_PDF_BUCKET", "courses-pdf")
+        self.courses_video_bucket = os.getenv("SEAWEED_COURSES_VIDEO_BUCKET", "courses-video")
+        self.images_bucket = os.getenv("SEAWEED_IMAGES_BUCKET", "images")
+        self.logs_bucket = os.getenv("SEAWEED_LOGS_BUCKET", "logs")
+        self.backups_bucket = os.getenv("SEAWEED_BACKUPS_BUCKET", "backups")
 
         # VALIDATION
 
@@ -35,23 +36,23 @@ class MinioConfig:
         Ensure required configuration exists.
         """
         if not self.endpoint:
-            raise ValueError("MINIO_ENDPOINT is missing")
+            raise ValueError("SEAWEED_ENDPOINT is missing")
 
         if not self.access_key:
-            raise ValueError("MINIO_ACCESS_KEY is missing")
+            raise ValueError("SEAWEED_ACCESS_KEY is missing")
 
         if not self.secret_key:
-            raise ValueError("MINIO_SECRET_KEY is missing")
+            raise ValueError("SEAWEED_SECRET_KEY is missing")
 
         if not self.main_bucket:
-            raise ValueError("MINIO_BUCKET is missing")
+            raise ValueError("SEAWEED_BUCKET is missing")
 
 
     # BUCKET STATE ACCESS
 
     def get_all_buckets(self):
         """
-        Returns all buckets that should exist in MinIO.
+        Returns all buckets that should exist in SeaweedFS.
         Used by bootstrap_flask initializer.
         """
         return [
@@ -95,4 +96,4 @@ class MinioConfig:
         ]
 
     def __repr__(self):
-        return f"<MinioConfig endpoint={self.endpoint} main_bucket={self.main_bucket}>"
+        return f"<SeaweedConfig endpoint={self.endpoint} main_bucket={self.main_bucket}>"

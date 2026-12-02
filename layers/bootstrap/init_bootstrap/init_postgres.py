@@ -115,7 +115,7 @@ class PostgresInitializer:
             "evaluations": """
                 CREATE TABLE IF NOT EXISTS evaluations(
                     user_matricule_teacher VARCHAR(50) PRIMARY KEY,
-                    name_minio_file VARCHAR(50),
+                    name_seaweed_file VARCHAR(50),
                     bucket VARCHAR(30) default 'evaluations',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                     );
