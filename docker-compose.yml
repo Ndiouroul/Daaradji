@@ -36,7 +36,7 @@ services:
     container_name: flask_app
     restart: unless-stopped
     ports:
-      - "5000:5000"
+      - "5005:5000"
     volumes:
       - ./layers/flask_app:/app
       - ./storage:/app/storage
@@ -96,7 +96,7 @@ services:
     env_file:
       - .env
     ports:
-      - "5432:5432"
+      - "5436:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -112,7 +112,7 @@ services:
     environment:
       ARANGO_ROOT_PASSWORD: ${ARANGO_ROOT_PASSWORD}
     ports:
-      - "8529:8529"
+      - "8533:8529"
     volumes:
       - arango_data:/var/lib/arangodb3
 
