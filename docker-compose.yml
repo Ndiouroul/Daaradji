@@ -6,7 +6,6 @@ services:
     build:
       context: .
       dockerfile: dockerfiles/Dockerfile.bootstrap
-    container_name: dash_bootstrap
     restart: "no"
     volumes:
       - ./layers/bootstrap:/app
@@ -33,7 +32,6 @@ services:
     build:
       context: .
       dockerfile: dockerfiles/Dockerfile.flask
-    container_name: flask_app
     restart: unless-stopped
     ports:
       - "5005:5000"
@@ -64,7 +62,6 @@ services:
     build:
       context: .
       dockerfile: dockerfiles/Dockerfile.processing
-    container_name: processing_service
     restart: unless-stopped
     command: python main_processing.py
     volumes:
@@ -73,7 +70,7 @@ services:
     env_file:
       - .env
     ports:
-      - "05314:05314"
+      - "5317:05314"
     environment:
       KAFKA_BOOTSTRAP_SERVERS: redpanda_broker:9092
       POSTGRES_HOST: postgres
@@ -91,7 +88,6 @@ services:
   # --- COUCHE BASES DE DONNÉES ---
   postgres:
     image: timescale/timescaledb:latest-pg16
-    container_name: postgres_db
     restart: unless-stopped
     env_file:
       - .env
@@ -107,7 +103,6 @@ services:
 
   arango:
     image: arangodb:3.12.5
-    container_name: arango_db
     restart: unless-stopped
     environment:
       ARANGO_ROOT_PASSWORD: ${ARANGO_ROOT_PASSWORD}
@@ -126,9 +121,9 @@ services:
       - -dir=/data
       - -master.volumeSizeLimitMB=1024
     ports:
-      - "${SEAWEED_S3_PORT:-8336}:8333"
-      - "${SEAWEED_MASTER_PORT:-9336}:9333"
-      - "${SEAWEED_FILER_PORT:-8891}:8888"
+      - "${SEAWEED_S3_PORT:-8340}:8333"
+      - "${SEAWEED_MASTER_PORT:-9340}:9333"
+      - "${SEAWEED_FILER_PORT:-8895}:8888"
     volumes:
       - seaweed_data:/data
       - ./seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
@@ -143,7 +138,6 @@ services:
   # --- COUCHE BUS D'ÉVÉNEMENTS (REDPANDA) ---
   redpanda:
     image: docker.redpanda.com/redpandadata/redpanda:latest
-    container_name: redpanda_broker
     restart: unless-stopped
     command:
       - redpanda
@@ -155,8 +149,6 @@ services:
       - internal://0.0.0.0:9092,external://0.0.0.0:19092
       - --advertise-kafka-addr
       - internal://redpanda_broker:9092,external://localhost:19092
-    ports:
-      - "19092:19092"
     volumes:
       - redpanda_data:/var/lib/redpanda
 
