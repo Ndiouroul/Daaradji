@@ -32,7 +32,7 @@ class PostgresConfig:
 
 class SeaweedConfig:
     """Configuration et helper pour SeaweedFS (S3)."""
-    ENDPOINT = os.getenv("SEAWEED_ENDPOINT", "http://seaweedfs:8333")
+    ENDPOINT = os.getenv("SEAWEED_ENDPOINT", "http://daaradji_seaweedfs:8333")
     ACCESS_KEY = os.getenv("SEAWEED_ACCESS_KEY", "cons")
     SECRET_KEY = os.getenv("SEAWEED_SECRET_KEY", "cons-secret")
     BUCKET = os.getenv("SEAWEED_DATASETS_BUCKET", "datasets")
@@ -61,7 +61,7 @@ class SeaweedConfig:
 class ArangoConfig:
     """Configuration simplifiée pour ArangoDB en mode ROOT."""
 
-    HOST = os.getenv("ARANGO_HOST", "http://arango:8529")
+    HOST = os.getenv("ARANGO_HOST", "http://daaradji_arango:8529")
     DB_NAME = os.getenv("ARANGO_DB", "db_yshops_arango_pro")
     USER = os.getenv("ARANGO_ROOT_USER", "root")
     PASSWORD = os.getenv("ARANGO_ROOT_PASSWORD")

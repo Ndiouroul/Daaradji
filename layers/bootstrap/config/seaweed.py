@@ -11,7 +11,7 @@ class SeaweedConfig:
 
         # CONNECTION CONFIG
 
-        self.endpoint = os.getenv("SEAWEED_ENDPOINT", "http://seaweedfs:8333")
+        self.endpoint = os.getenv("SEAWEED_ENDPOINT", "http://daaradji_seaweedfs:8333")
         self.access_key = os.getenv("SEAWEED_ACCESS_KEY", "cons")
         self.secret_key = os.getenv("SEAWEED_SECRET_KEY", "cons-secret")
         self.secure = os.getenv("SEAWEED_SECURE", "False").lower() == "true"

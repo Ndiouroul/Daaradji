@@ -2,7 +2,7 @@
 services:
 
   # --- COUCHE SEEDING & INITIALISATION ---
-  bootstrap:
+  daaradji_bootstrap:
     build:
       context: .
       dockerfile: dockerfiles/Dockerfile.bootstrap
@@ -18,17 +18,17 @@ services:
       ARANGO_HOST: http://arango:8529
       SEAWEED_ENDPOINT: http://seaweedfs:8333
     depends_on:
-      postgres:
+      daaradji_postgres:
         condition: service_healthy
-      arango:
+      daaradji_arango:
         condition: service_started
-      redpanda:
+      daaradji_redpanda:
         condition: service_started
-      seaweedfs:
+      daaradji_seaweedfs:
         condition: service_healthy
 
   # --- COUCHE API INTERFACE ---
-  flask:
+  daaradji_api:
     build:
       context: .
       dockerfile: dockerfiles/Dockerfile.flask
@@ -49,11 +49,11 @@ services:
 #      MODEL_RL_URL: http://model_rl:5004
     command: gunicorn --worker-class gthread --workers 1 --threads 100 -b 0.0.0.0:5000 main_flask:app
     depends_on:
-      postgres:
+      daaradji_postgres:
         condition: service_healthy
-      arango:
+      daaradji_arango:
         condition: service_started
-      redpanda:
+      daaradji_redpanda:
         condition: service_started
 
   
@@ -77,16 +77,16 @@ services:
       ARANGO_HOST: http://arango:8529
       SEAWEED_ENDPOINT: http://seaweedfs:8333
     depends_on:
-      postgres:
+      daaradji_postgres:
         condition: service_healthy
-      arango:
+      daaradji_arango:
         condition: service_started
-      redpanda:
+      daaradji_redpanda:
         condition: service_started
 
   
   # --- COUCHE BASES DE DONNÉES ---
-  postgres:
+  daaradji_postgres:
     image: timescale/timescaledb:latest-pg16
     restart: unless-stopped
     env_file:
@@ -101,7 +101,7 @@ services:
       timeout: 5s
       retries: 5
 
-  arango:
+  daaradji_arango:
     image: arangodb:3.12.5
     restart: unless-stopped
     environment:
@@ -111,7 +111,7 @@ services:
     volumes:
       - arango_data:/var/lib/arangodb3
 
-  seaweedfs:
+  daaradji_seaweedfs:
     image: chrislusf/seaweedfs:latest
     command:
       - server
@@ -136,7 +136,7 @@ services:
 
 
   # --- COUCHE BUS D'ÉVÉNEMENTS (REDPANDA) ---
-  redpanda:
+  daaradji_redpanda:
     image: docker.redpanda.com/redpandadata/redpanda:latest
     restart: unless-stopped
     command:

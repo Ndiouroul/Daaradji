@@ -57,7 +57,7 @@ class SeaweedSettings:
     @classmethod
     def from_env(cls) -> "SeaweedSettings":
         return cls(
-            endpoint=env("SEAWEED_ENDPOINT", "http://seaweedfs:8333"),
+            endpoint=env("SEAWEED_ENDPOINT", "http://daaradji_seaweedfs:8333"),
             access_key=env("SEAWEED_ACCESS_KEY", required=True),
             secret_key=env("SEAWEED_SECRET_KEY", required=True),
             region=env("SEAWEED_REGION", "us-east-1"),

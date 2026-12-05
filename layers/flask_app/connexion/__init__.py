@@ -10,7 +10,7 @@ class ArangoConfig:
     """Configuration pour ArangoDB en utilisant le driver officiel python-arango."""
 
     # Récupération des variables d'environnement injectées par Docker
-    HOST = os.getenv("ARANGO_HOST", "http://arango:8529")
+    HOST = os.getenv("ARANGO_HOST", "http://daaradji_arango:8529")
     DB_NAME = os.getenv("ARANGO_DB", "db_dash_arango_pro")
 
     # On utilise l'utilisateur ROOT pour toutes les opérations d'infra
@@ -69,7 +69,7 @@ class PostgresConfig:
 
 class SeaweedConfig:
     """Configuration et helper pour SeaweedFS (S3)."""
-    ENDPOINT = os.getenv("SEAWEED_ENDPOINT", "http://seaweedfs:8333")
+    ENDPOINT = os.getenv("SEAWEED_ENDPOINT", "http://daaradji_seaweedfs:8333")
     ACCESS_KEY = os.getenv("SEAWEED_ACCESS_KEY", "cons")
     SECRET_KEY = os.getenv("SEAWEED_SECRET_KEY", "cons-secret")
     BUCKET = os.getenv("SEAWEED_DATASETS_BUCKET", "datasets")

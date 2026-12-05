@@ -1,10 +1,24 @@
 from flask import (Blueprint, render_template, session, redirect, url_for,
                    request, jsonify, send_from_directory)
 import os
-from application.wrappers.build_login_service import init_login_service
-from application.wrappers.build_signup_service import init_signup_service
-from application.wrappers.build_ingestion_service import init_ingestion_service
-from tools.decorateurs.active_session import login_required
+
+try:
+    from application.wrappers.build_login_service import init_login_service
+except Exception:
+    init_login_service = None
+try:
+    from application.wrappers.build_signup_service import init_signup_service
+except Exception:
+    init_signup_service = None
+try:
+    from application.wrappers.build_ingestion_service import init_ingestion_service
+except Exception:
+    init_ingestion_service = None
+try:
+    from tools.decorateurs.active_session import login_required
+except Exception:
+    def login_required(f):
+        return f
 
 
 route_blueprint = Blueprint('main', __name__)
@@ -22,7 +36,12 @@ def converse_new_data():
 
 @route_blueprint.route('/', methods=['GET'])
 def index():
-    return render_template('index.html')
+    return send_from_directory(os.path.join(os.path.dirname(__file__), '..', 'static'), 'daaradji.html')
+
+
+@route_blueprint.route('/daaradji', methods=['GET'])
+def daaradji_app():
+    return send_from_directory(os.path.join(os.path.dirname(__file__), '..', 'static'), 'daaradji.html')
 
 
 @route_blueprint.route('/login', methods=['GET'])

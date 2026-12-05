@@ -14,7 +14,7 @@ class ArangoConfig:
 
         self.host = os.getenv(
             "ARANGO_HOST",
-            "http://arango:8529"
+            "http://daaradji_arango:8529"
         )
 
         self.user = os.getenv("ARANGO_ROOT_USER")
