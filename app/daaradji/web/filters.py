@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from flask import g, url_for
+from flask import g, has_request_context, url_for
 from markupsafe import Markup, escape
 from sqlalchemy import func, select
 
@@ -55,8 +55,14 @@ def register(app):
             except ValueError:
                 return value
         if isinstance(value, datetime):
-            value = value.replace(tzinfo=ZoneInfo("UTC")).astimezone(tz) if value.tzinfo is None \
-                else value.astimezone(tz)
+            zone = tz
+            if has_request_context() and getattr(g, "tz", None):
+                try:
+                    zone = ZoneInfo(g.tz)  # fuseau préféré de l'utilisateur (readme_cons §33)
+                except Exception:
+                    zone = tz
+            value = value.replace(tzinfo=ZoneInfo("UTC")).astimezone(zone) if value.tzinfo is None \
+                else value.astimezone(zone)
         elif not isinstance(value, date):
             return str(value)
         return value.strftime(fmt)

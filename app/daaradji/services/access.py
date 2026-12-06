@@ -9,7 +9,7 @@ périmètre de cet établissement (InstitutionMember) : un établissement ne voi
 
 Une ressource étrangère répond « introuvable » (404) plutôt que « interdit », pour ne pas révéler son existence.
 """
-from ..utils import DomainError, Forbidden, NotFound
+from ..utils import DomainError, Forbidden, NotFound, utcnow
 
 ACCOUNT_ROLES = {"learner": "Apprenant", "parent": "Parent / responsable légal", "tutor": "Enseignant",
                  "institution": "Établissement scolaire", "training_center": "Centre de formation"}
@@ -45,7 +45,8 @@ ROLE_PERMISSIONS = {
 def active_roles(user):
     if not user:
         return []
-    return [r for r in user.roles if r.active]
+    now = utcnow()
+    return [r for r in user.roles if r.active and (r.expires_at is None or r.expires_at > now)]
 
 
 def role_names(user):

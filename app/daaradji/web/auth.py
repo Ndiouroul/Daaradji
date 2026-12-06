@@ -1,6 +1,6 @@
 """Compte : inscription (formulaire unique de la maquette), vérification d'email, connexion, profil, sécurité,
 notifications, données personnelles, invitation du responsable légal, activation des comptes d'exploitation."""
-from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request, session, url_for
+from flask import current_app, Blueprint, Response, abort, flash, g, redirect, render_template, request, session, url_for
 from sqlalchemy import select, update
 
 from ..db import Session
@@ -233,6 +233,10 @@ def security():
         elif action == "revoke":
             identity.revoke_session(g.user, request.form.get("session_id"))
             flash("Appareil déconnecté.", "success")
+        elif action == "regional":
+            identity.set_regional(g.user, request.form.get("language"), request.form.get("timezone"),
+                                  current_app.config.get("LANGUAGES"))
+            flash("Préférences enregistrées.", "success")
         elif action == "token":
             _, raw = identity.issue_api_token(g.user, request.form.get("name"))
             Session.commit()
@@ -280,3 +284,12 @@ def notifications():
     rows = Session.scalars(select(Notification).where(Notification.user_id == g.user.id)
                            .order_by(Notification.created_at.desc()).limit(100)).all()
     return render_template("auth/notifications.html", rows=rows)
+
+
+@bp.context_processor
+def _regional_choices():
+    """Langues et fuseaux proposés sur la page Sécurité (readme_cons §33)."""
+    from ..socle import regional
+    return {"languages": {c: regional.LANGUAGE_NAMES.get(c, c) for c in
+                          regional.available(current_app.config.get("LANGUAGES"))},
+            "timezones": identity.TIMEZONES}

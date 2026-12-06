@@ -641,4 +641,5 @@ def metrics():
         lines.append(f'daaradji_active_users_total{{role="{role}"}} {n}')
     lines.append(f"daaradji_learners_total {Session.scalar(select(func.count()).select_from(Learner)) or 0}")
     lines.append(f"daaradji_outbox_events_total {Session.scalar(select(func.count()).select_from(OutboxEvent)) or 0}")
-    return Response("\n".join(lines) + "\n", mimetype="text/plain; version=0.0.4")
+    from ..services import platform
+    return Response(platform.metrics(lines), mimetype="text/plain; version=0.0.4")

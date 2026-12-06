@@ -10,7 +10,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # poppler-utils : conversion des PDF en pages annotables au tableau de la classe virtuelle (pdftoppm, sans shell).
-RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils \
+RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements/app.txt /tmp/app.txt
@@ -22,7 +22,7 @@ COPY --chown=root:root app/templates /app/templates
 COPY --chown=root:root app/static /app/static
 COPY --chown=root:root app/wsgi.py /app/wsgi.py
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin darrajii \
-    && mkdir -p /app/storage && chown darrajii:darrajii /app/storage && chmod 750 /app/storage
+    && mkdir -p /app/storage /backups && chown darrajii:darrajii /app/storage /backups && chmod 750 /app/storage /backups
 
 USER darrajii
 
