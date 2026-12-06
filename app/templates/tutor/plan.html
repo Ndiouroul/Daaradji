@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, idem with context %}
+{% block title %}Abonnement{% endblock %}
+{% block content %}
+{{ head("Abonnement professionnel", "Plus de groupes et une meilleure visibilité dans la recherche.", back=url_for('tutor.home')) }}
+{% if active %}<div class="alert success">Formule actuelle : <strong>{{ active.name }}</strong></div>{% endif %}
+<form method="post">{{ csrf() }}{{ idem() }}
+<div class="grid g3">{% for pl in plans %}<label class="formula"><input type="radio" name="plan" value="{{ pl.code }}" {{ 'checked' if active and active.code == pl.code }} {{ 'disabled' if pl.price_month == 0 }}>
+  <strong>{{ pl.name }}</strong><span class="price">{{ pl.price_month | fcfa }}<small> / mois</small></span>
+  <span class="small">{{ pl.description }}</span><span class="small muted">{{ ('Jusqu\'à ' ~ pl.max_groups ~ ' groupes') if pl.max_groups else 'Groupes illimités' }}{% if pl.featured %} · mis en avant{% endif %}</span></label>{% endfor %}</div>
+<div class="card narrow mt"><label>Durée</label><select name="months">{% for m in [1, 3, 6, 12] %}<option value="{{ m }}">{{ m }} mois</option>{% endfor %}</select>
+  <label>Moyen de paiement</label><select name="method" data-method>{% for code, label in methods.items() %}<option value="{{ code }}" data-mobile="{{ 1 if code in mobile else 0 }}">{{ label }}</option>{% endfor %}</select>
+  <div data-phone><input name="phone" inputmode="tel" maxlength="20" placeholder="Numéro du compte mobile"></div><button class="btn block">Souscrire</button></div></form>
+{% endblock %}

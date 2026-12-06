@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, locality with context %}
+{% block title %}Fiche établissement{% endblock %}
+{% block content %}
+{% call head("Fiche de l'établissement", "Toute modification d'une fiche publiée est revue avant publication.", back=url_for('institution.home')) %}{{ status('institution', ins.status) }}{% endcall %}
+<div class="split"><form class="card" method="post" enctype="multipart/form-data">{{ csrf() }}
+  <label>Nom</label><input name="name" required maxlength="160" value="{{ ins.name }}">
+  <label>Présentation</label><textarea name="description" maxlength="5000">{{ ins.description }}</textarea>
+  <label>Programmes proposés</label><textarea name="programs_text" maxlength="5000">{{ ins.programs_text }}</textarea>
+  <label>Cycles</label><div class="pick">{% for code, c in cycles.items() %}<label><input type="checkbox" name="cycles" value="{{ code }}" {{ 'checked' if code in (ins.cycles or []) }}><span>{{ c[0] }}</span></label>{% endfor %}</div>
+  {{ locality(regions, obj=ins, communes=communes) }}
+  <label>Adresse</label><input name="address" maxlength="255" value="{{ ins.address }}">
+  <label>Téléphone (non publié)</label><input name="phone" inputmode="tel" maxlength="20" value="{{ ins.phone }}">
+  <label>Logo</label><input type="file" name="logo" accept="image/png,image/jpeg,image/webp"><button class="btn">Enregistrer</button></form>
+<aside><div class="card">{% if ins.logo_key %}<img class="brand-logo" src="{{ ins.logo_key | media }}" alt="">{% endif %}
+  {% if ins.status in ('draft', 'suspended') or ins.validation_status == 'rejected' %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="submit"><button class="btn block">Envoyer en vérification</button></form>{% endif %}
+  <p class="hint mt">Version {{ ins.version }}{% if ins.validated_version %} · version publiée {{ ins.validated_version }}{% endif %}</p></div></aside></div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Paiement {{ p.reference }}{% endblock %}
+{% block head %}{% if p.status == 'pending' %}<meta http-equiv="refresh" content="8">{% endif %}{% endblock %}
+{% block content %}
+<div class="card narrow tc">
+  <p class="e">{{ {'succeeded':'✅','pending':'⏳','failed':'❌','expired':'⌛','cancelled':'🚫'}.get(p.status, '💳') }}</p>
+  <h2>{{ status('payment', p.status) }}</h2>
+  <p class="mt"><strong>{{ p.amount | fcfa }}</strong> · {{ METHODS.get(p.method, p.method) }} · réf. <span class="mono">{{ p.reference }}</span></p>
+  {% if p.status == 'pending' %}<p class="small muted mt">En attente de la confirmation de l'opérateur… cette page se met à jour toute seule.</p>
+    {% if p.redirect_url and (p.redirect_url.startswith('https://') or p.redirect_url.startswith('/paiement/')) %}<a class="btn mt" href="{{ p.redirect_url }}">Reprendre le paiement</a>{% endif %}
+    <form method="post" action="{{ url_for('space.payment_cancel', reference=p.reference) }}" class="mt">{{ csrf() }}<button class="btn ghost sm">Annuler ce paiement</button></form>
+  {% elif p.status == 'succeeded' %}<p class="mt"><a class="btn" href="{{ url_for('space.receipt', reference=p.reference) }}">Voir le reçu</a></p>
+  {% elif p.failure_reason %}<p class="warn mt">{{ p.failure_reason }}</p>{% endif %}
+  {% if e %}<p class="mt"><a href="{{ url_for('space.enrollment', enrollment_id=e.id) }}">Retour au cours</a></p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, empty with context %}
+{% block title %}Établissements{% endblock %}
+{% block content %}
+{{ head("Établissements", "Offres de recrutement et invitations", back=url_for('tutor.home')) }}
+{% if invitations %}<div class="card"><h3>Invitations</h3>{% for m in invitations %}<div class="list-item"><span class="grow"><strong>{{ m.institution.name }}</strong> · {{ m.role }}</span>
+  <form method="post" class="row">{{ csrf() }}<input type="hidden" name="member_id" value="{{ m.id }}"><button class="btn sm success" name="action" value="accept">Accepter</button><button class="btn sm light" name="action" value="decline">Refuser</button></form></div>{% endfor %}</div>{% endif %}
+{% if memberships %}<div class="card"><h3>Mes établissements</h3>{% for m in memberships %}<a class="list-item" href="{{ url_for('public.institution', slug=m.institution.slug) }}">{{ m.institution.name }} <span class="small muted">· {{ m.role }}</span></a>{% endfor %}</div>{% endif %}
+<div class="section">Offres ouvertes</div>
+{% for j in jobs %}<div class="card"><div class="row between"><h3>{{ j.title }}</h3><span class="small muted">{{ j.created_at | dt('%d/%m/%Y') }}</span></div>
+  <p class="small"><strong>{{ j.institution.name }}</strong> · {{ j.institution.commune }}{% for s in j.subjects or [] %} <span class="chip">{{ s | subject }}</span>{% endfor %}</p><p>{{ j.description | nl2br }}</p>
+  <form method="post">{{ csrf() }}<input type="hidden" name="action" value="apply"><input type="hidden" name="job_id" value="{{ j.id }}"><details><summary class="btn sm">Postuler</summary><textarea name="message" maxlength="2000" placeholder="Votre message"></textarea><button class="btn sm">Envoyer</button></details></form></div>
+{% else %}<div class="card">{{ empty('🏫', "Aucune offre pour le moment.") }}</div>{% endfor %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf with context %}
+{% block title %}Séance{% endblock %}
+{% block content %}
+{% call head((les.subject | subject) ~ ' — ' ~ (les.start_at | dt('%A %d/%m à %H:%M')), (les.class_code | cls) ~ ' · ' ~ ('En ligne' if les.mode == 'online' else 'En personne'), back=url_for('space.enrollments')) %}{{ status('lesson', les.status) }}{% endcall %}
+<div class="split"><div>
+  <div class="card"><dl class="kv"><dt>Horaire</dt><dd>{{ les.start_at | dt('%d/%m/%Y %H:%M') }} – {{ les.end_at | dt('%H:%M') }}</dd>
+    <dt>Enseignant</dt><dd>{{ (tutor.profile.public or {}).get('display_name') or tutor.display_name }}</dd>
+    <dt>Lieu</dt><dd>{{ 'Classe virtuelle' if les.mode == 'online' else (place or '—') }}</dd></dl>
+    {% if les.mode == 'online' and les.status in ('confirmed', 'in_progress') %}<a class="btn block mt" href="{{ url_for('classroom.room', lesson_id=les.id) }}">🎥 Rejoindre la classe virtuelle</a>{% endif %}
+    {% if les.mode == 'online' and les.status in ('completed',) %}<a class="btn light block mt" href="{{ url_for('classroom.room', lesson_id=les.id) }}">Revoir le tableau et la discussion</a>{% endif %}</div>
+  {% if les.report %}<div class="card"><h3>Compte rendu de l'enseignant</h3>
+    <p>{{ les.report.summary | nl2br }}</p>
+    {% for k, l in [('homework','Travail à faire'),('observations','Observations'),('difficulties','Difficultés'),('next_steps','Prochaines étapes')] %}{% if les.report[k] %}<h4 class="mt">{{ l }}</h4><p>{{ les.report[k] | nl2br }}</p>{% endif %}{% endfor %}</div>{% endif %}
+  <div class="card"><h3>Historique</h3>{% for ev in events %}<div class="rev small"><span>{{ status('lesson', ev.to_status) }} {{ ev.reason }}</span><span class="muted">{{ ev.created_at | dt }}</span></div>{% endfor %}</div>
+</div><aside>
+  {% for p in parts %}<div class="card small"><strong>Présence :</strong> {{ {'present':'✅ présent','absent':'❌ absent','late':'⏰ en retard'}.get(p.attendance, '—') }} · {{ 'payée' if p.paid else 'non payée' }}</div>{% endfor %}
+  {% if les.status in ('pending', 'confirmed') %}<form class="card" method="post" data-confirm="Annuler cette séance ?">{{ csrf() }}<input type="hidden" name="action" value="cancel"><h3>Annuler cette séance</h3>
+    <p class="small muted">Jusqu'à 24 h avant : la séance est reportée en fin d'abonnement. Plus tard : elle reste due.</p><input name="reason" maxlength="255" placeholder="Motif"><button class="btn danger sm">Annuler la séance</button></form>{% endif %}
+  {% if les.status in ('completed', 'no_show') %}<form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="dispute"><h3>Contester</h3>
+    <p class="small muted">Séance non réalisée ou problème ? Vous avez {{ dispute_hours }} h après la séance.</p><textarea name="reason" required maxlength="1000"></textarea><button class="btn sm light">Contester</button></form>{% endif %}
+  <form class="card" method="post" action="{{ url_for('space.report') }}">{{ csrf() }}<input type="hidden" name="target_type" value="classroom"><input type="hidden" name="target_id" value="{{ les.id }}"><input type="hidden" name="next" value="{{ request.path }}">
+    <details><summary class="small">Signaler un problème de sécurité</summary><select name="reason">{% for code, name in report_reasons().items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</select><textarea name="description" maxlength="2000"></textarea><button class="btn danger sm">Signaler</button></details></form>
+</aside></div>
+{% endblock %}

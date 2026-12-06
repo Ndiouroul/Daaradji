@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Classe virtuelle{% endblock %}
+{% block content %}
+<div class="row between mb"><div><a class="back small" href="{{ url_for('tutor.lesson', lesson_id=les.id) if host else url_for('space.lesson', lesson_id=les.id) }}">← Séance</a>
+  <h2>🎥 {{ les.subject | subject }} — {{ les.class_code | cls }}</h2><p class="small muted">{{ les.start_at | dt('%d/%m %H:%M') }} – {{ les.end_at | dt('%H:%M') }} · {{ status('lesson', les.status) }} · aucun enregistrement audio / vidéo</p></div>
+  {% if host and les.status == 'confirmed' %}<form method="post">{{ csrf() }}<button class="btn">▶ Démarrer la séance</button></form>{% endif %}</div>
+{% if not live %}<div class="alert info">{% if les.status == 'confirmed' %}La salle ouvrira au démarrage de la séance.{% else %}Relecture : tableau et discussion de la séance.{% endif %}</div>{% endif %}
+<div class="room" id="room" data-lesson="{{ les.id }}" data-host="{{ 1 if host else 0 }}" data-live="{{ 1 if live else 0 }}"
+     data-state="{{ url_for('classroom.state', lesson_id=les.id) }}" data-ice="{{ url_for('classroom.ice', lesson_id=les.id) }}"
+     data-draw="{{ url_for('classroom.draw', lesson_id=les.id) }}" data-page="{{ url_for('classroom.page', lesson_id=les.id) }}"
+     data-chat="{{ url_for('classroom.chat', lesson_id=les.id) }}" data-quiz="{{ url_for('classroom.quiz', lesson_id=les.id) }}"
+     data-permission="{{ url_for('classroom.permission', lesson_id=les.id) }}" data-signal="{{ url_for('classroom.signal', lesson_id=les.id) }}">
+  <div>
+    <div class="board-wrap">
+      <div class="board-tools" id="tools">
+        {% for t, l in [('pen','✏️ Stylo'),('highlighter','🖍 Surligneur'),('line','／ Ligne'),('arrow','➜ Flèche'),('rect','▭ Rectangle'),('ellipse','◯ Ellipse'),('text','T Texte'),('formula','∑ Formule'),('erase','🧽 Gomme')] %}<button type="button" data-tool="{{ t }}" class="{{ 'on' if loop.first }}">{{ l }}</button>{% endfor %}
+        <input type="color" id="color" value="#1e88e5" title="Couleur"><select id="width" title="Épaisseur"><option value="2">fin</option><option value="4" selected>moyen</option><option value="8">épais</option></select>
+        <button type="button" id="undo" title="Annuler mon dernier tracé">↶</button>{% if host %}<button type="button" id="clear">Effacer la page</button><button type="button" id="addpage">+ Page</button>{% endif %}
+        <span class="grow"></span><button type="button" id="prev">◀</button><span id="pageinfo" class="small">1 / 1</span><button type="button" id="next">▶</button>
+      </div>
+      <canvas id="board" width="1600" height="1000"></canvas>
+    </div>
+    {% if host and live %}<div class="card mt row wrap">
+      <form id="docform" class="row"><select id="docsel"><option value="">Partager un document…</option>{% for r in resources %}<option value="{{ r.id }}">{{ r.title }}</option>{% endfor %}</select><button class="btn sm light">Afficher au tableau</button></form>
+      {% if quizzes %}<form id="quizform" class="row"><select id="quizsel">{% for a in quizzes %}<option value="{{ a.id }}">{{ a.title }}</option>{% endfor %}</select><button class="btn sm light">Lancer le quiz</button></form>{% endif %}</div>{% endif %}
+  </div>
+  <aside>
+    {% if live %}<div class="card"><div class="row wrap"><button class="btn sm" id="media-on" type="button">🎙 Activer micro / caméra</button><button class="btn sm light hidden" id="mic" type="button">🎙 Couper le micro</button><button class="btn sm light hidden" id="cam" type="button">📷 Couper la caméra</button><button class="btn sm light hidden" id="screen" type="button">🖥 Partager l'écran</button></div>
+      <div class="videos mt" id="videos"></div></div>{% endif %}
+    <div class="card"><h3>Participants</h3><div id="people"></div></div>
+    <div class="card"><h3>Discussion</h3><div class="chat" id="chat"></div>
+      {% if live %}<form id="chatform" class="composer"><input id="chatinput" maxlength="1000" placeholder="Message…" autocomplete="off"><button class="btn sm">➤</button></form>{% endif %}</div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/classroom.js') }}" defer></script>{% endblock %}

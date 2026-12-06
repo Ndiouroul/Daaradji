@@ -1,0 +1,8 @@
+{% extends "emails/_layout.html" %}
+{% block content %}
+<h1 style="margin:0 0 14px;font-size:21px">{{ child }} vous désigne comme responsable légal</h1>
+<p style="font-size:15px;line-height:1.6">{{ child }} s'est inscrit(e) sur DARRAJII-XAMXAM pour trouver un accompagnement scolaire. Comme il ou elle est mineur(e), votre accord est nécessaire avant toute réservation, tout paiement ou tout échange avec un enseignant.</p>
+<p style="font-size:15px;line-height:1.6">En acceptant, vous suivrez ses cours, ses résultats et ses messages, et vous pourrez retirer votre autorisation à tout moment.</p>
+<p style="margin:24px 0"><a href="{{ link }}" style="display:inline-block;background:#FF9800;color:#fff;text-decoration:none;padding:13px 22px;border-radius:10px;font-weight:700">Accepter ou refuser</a></p>
+<p style="font-size:13px;color:#757575">Lien valable 7 jours. Vous devrez vous connecter (ou créer) un compte « Parent » avec cette adresse email.</p>
+{% endblock %}

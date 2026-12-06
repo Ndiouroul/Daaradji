@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, idem with context %}
+{% block title %}Paiement{% endblock %}
+{% block content %}
+{{ head("Paiement", (e.subject | subject) ~ ' — N° ' ~ e.number, back=url_for('space.enrollment', enrollment_id=e.id)) }}
+{% set per_week = (e.days | length) or 1 %}{% set max_weeks = ((due + per_week - 1) // per_week) %}
+<form class="card narrow" method="post" data-pay>{{ csrf() }}{{ idem() }}
+  <div class="rev"><span>Prix par séance</span><strong>{{ e.unit_price | fcfa }}</strong></div>
+  <div class="rev"><span>Séances restant à payer</span><strong>{{ due }}</strong></div>
+  {% if not e.offering_id and max_weeks > 1 %}<label>Payer</label><select name="weeks" data-weeks data-unit="{{ e.unit_price | int }}" data-per-week="{{ per_week }}" data-due="{{ due }}">
+    {% for w in range(1, max_weeks + 1) %}<option value="{{ w }}" {{ 'selected' if w == max_weeks }}>{{ w }} semaine{{ 's' if w > 1 }} ({{ [w * per_week, due] | min }} séances)</option>{% endfor %}</select>{% endif %}
+  <div class="total"><span>Montant</span><span data-amount>{{ (e.unit_price * due) | fcfa if not e.offering_id else e.total_amount | fcfa }}</span></div>
+  <div class="label">Moyen de paiement</div>
+  {% for code, label in methods.items() %}<label class="formula"><input type="radio" name="method" value="{{ code }}" data-mobile="{{ 1 if code in mobile else 0 }}" {{ 'checked' if loop.first }} required>
+    <strong>{{ {'wave':'🌊','om':'🟠','free':'🔴','card':'💳','transfer':'🏦','sandbox':'🧪'}.get(code, '') }} {{ label }}</strong></label>{% endfor %}
+  <div data-phone><label>Numéro du compte mobile</label><input name="phone" inputmode="tel" maxlength="20" value="{{ phone }}" placeholder="77 123 45 67"><p class="hint">Le numéro doit correspondre à l'opérateur choisi.</p></div>
+  <button class="btn block">Payer</button>
+  <p class="hint">Le montant est calculé par DARRAJII-XAMXAM ; le paiement n'est confirmé qu'à réception de la notification signée de l'opérateur.</p>
+</form>
+{% endblock %}

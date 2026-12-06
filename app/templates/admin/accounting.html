@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% from "partials/accounting.html" import overview, journal_table, period_form with context %}
+{% block title %}Comptabilité{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+{% if data.error is defined and data.error %}<div class="alert error">{{ data.error }}</div>{% else %}
+<p class="small muted">Service comptable : position {{ status.position if status.position is defined else '—' }}</p>
+{% call period_form(data, params) %}<select name="scope_id"><option value="">Tous les périmètres</option>{% for k, v in names.items() %}<option value="{{ k }}" {{ 'selected' if params.scope_id == k }}>{{ v }}</option>{% endfor %}</select>{% endcall %}
+{{ overview(data, platform=True) }}
+<div class="grid g3">
+  <div class="card"><h3>Contrôles</h3><form method="post">{{ csrf() }}<input type="hidden" name="op" value="integrity"><button class="btn sm light">Vérifier l'intégrité du journal</button></form>
+    <form method="post" class="row mt">{{ csrf() }}<input type="hidden" name="op" value="close"><input type="date" name="day" required><button class="btn sm">Clôturer la journée</button></form></div>
+  <form class="card" method="post" data-confirm="Contre-passer cette écriture ?">{{ csrf() }}<input type="hidden" name="op" value="reverse"><h3>Contre-passation</h3><input name="seq" required placeholder="N° d'écriture"><input name="reason" required maxlength="255" placeholder="Motif"><button class="btn sm danger">Contre-passer</button></form>
+  <form class="card" method="post">{{ csrf() }}<input type="hidden" name="op" value="declare"><h3>Solde constaté (rapprochement)</h3><input type="date" name="day" required><select name="account">{% for code, v in data.treasury.items() %}<option value="{{ code }}">{{ v[0] }}</option>{% endfor %}</select><input name="amount" required inputmode="numeric" placeholder="Montant constaté"><button class="btn sm">Déclarer</button></form></div>
+<div class="card table-wrap"><h3>Par périmètre</h3><table class="table"><thead><tr><th>Périmètre</th><th>Produits</th><th>Coûts</th><th>Charges</th><th>Marge</th></tr></thead><tbody>
+  {% for r in report.rows if report.rows is defined %}<tr><td>{{ names.get(r.key, r.key) }}</td><td>{{ r.revenue | fcfa }}</td><td>{{ r.direct_costs | fcfa }}</td><td>{{ r.expenses | fcfa }}</td><td><strong>{{ r.margin | fcfa }}</strong></td></tr>{% endfor %}</tbody></table></div>
+<div class="grid g2">
+  <div class="card table-wrap"><h3>Anomalies</h3><table class="table"><tbody>{% for a in anomalies.anomalies or [] %}<tr><td>{{ a.kind }}<div class="small muted">{{ a.description }}</div></td><td>{{ status('anomaly', a.status) }}</td>
+    <td>{% if a.status == 'open' %}<form class="row" method="post">{{ csrf() }}<input type="hidden" name="op" value="resolve"><input type="hidden" name="id" value="{{ a.id }}"><select name="status"><option value="justified">Justifiée</option><option value="corrected">Corrigée</option></select><input name="resolution" required placeholder="Explication"><button class="btn sm">OK</button></form>{% else %}<span class="small">{{ a.resolution }}</span>{% endif %}</td></tr>{% else %}<tr><td class="muted">Aucune anomalie.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="card table-wrap"><h3>Clôtures</h3><table class="table"><tbody>{% for c in closures.closures or [] %}<tr><td>{{ c.day }}</td><td>{{ c.entries }} écritures</td><td>{{ '✅ signature valide' if c.valid_signature else '⚠️ signature invalide' }}</td></tr>{% else %}<tr><td class="muted">Aucune clôture.</td></tr>{% endfor %}</tbody></table></div></div>
+{% if journal.entries is defined %}{{ journal_table(journal.entries, names) }}{% endif %}
+{% endif %}
+{% endblock %}

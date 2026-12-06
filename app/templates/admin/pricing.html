@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Tarifs{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="alert info">Grille de référence : en ligne 5 000 F / séance (2 000 F à l'enseignant), présentiel 10 000 F / séance (5 000 F à l'enseignant, transport inclus) ; séances de 90 min, 3 par semaine. Les inscriptions existantes conservent leurs montants.</div>
+<div class="grid g2">{% for f in formulas %}<form class="card" method="post">{{ csrf() }}<input type="hidden" name="ref" value="formula"><input type="hidden" name="id" value="{{ f.id }}">
+  <div class="row between"><h3>{{ f.icon }} {{ f.label }}</h3><span class="small muted">{{ f.code }} · v{{ f.version }}</span></div>
+  <div class="fields"><div><label>Libellé</label><input name="label" required maxlength="80" value="{{ f.label }}"></div><div><label>Court</label><input name="short" maxlength="30" value="{{ f.short }}"></div><div><label>Icône</label><input name="icon" maxlength="4" value="{{ f.icon }}"></div></div>
+  <div class="fields"><div><label>Type</label><select name="kind"><option value="individual" {{ 'selected' if f.kind == 'individual' }}>Individuel</option><option value="group" {{ 'selected' if f.kind == 'group' }}>Groupe</option></select></div>
+    <div><label>Lieu</label><select name="delivery">{% for k, l in [('online', 'En ligne'), ('inperson', 'Présentiel'), ('any', 'Indifférent')] %}<option value="{{ k }}" {{ 'selected' if f.delivery == k }}>{{ l }}</option>{% endfor %}</select></div></div>
+  <div class="fields"><div><label>Prix / séance</label><input name="price" required inputmode="numeric" value="{{ f.price | int }}"></div><div><label>Part enseignant</label><input name="tutor_earn" required inputmode="numeric" value="{{ f.tutor_earn | int }}"></div></div>
+  <div class="fields"><div><label>Minutes</label><input type="number" name="minutes" min="30" max="480" value="{{ f.minutes }}"></div><div><label>Séances / sem.</label><input type="number" name="per_week" min="1" max="7" value="{{ f.per_week }}"></div><div><label>Effectif max</label><input type="number" name="max_learners" min="1" max="40" value="{{ f.max_learners }}"></div></div>
+  <label>Note</label><input name="note" maxlength="120" value="{{ f.note }}"><select name="active"><option value="1" {{ 'selected' if f.active }}>Active</option><option value="0" {{ 'selected' if not f.active }}>Désactivée</option></select>
+  <p class="small muted">Commission plateforme : {{ (f.price - f.tutor_earn) | fcfa }} / séance</p><button class="btn sm">Enregistrer</button></form>{% endfor %}
+<form class="card" method="post">{{ csrf() }}<input type="hidden" name="ref" value="formula"><h3>Nouvelle formule</h3><input name="label" required maxlength="80" placeholder="Libellé"><input name="code" maxlength="20" placeholder="Code (facultatif)">
+  <div class="fields"><select name="kind"><option value="individual">Individuel</option><option value="group">Groupe</option></select><select name="delivery"><option value="online">En ligne</option><option value="inperson">Présentiel</option><option value="any">Indifférent</option></select></div>
+  <div class="fields"><input name="price" required inputmode="numeric" placeholder="Prix / séance"><input name="tutor_earn" required inputmode="numeric" placeholder="Part enseignant"></div>
+  <div class="fields"><input type="number" name="minutes" value="90"><input type="number" name="per_week" value="3"><input type="number" name="max_learners" value="1"></div><button class="btn sm">Créer</button></form></div>
+<div class="section">Abonnements professionnels</div>
+<div class="grid g3">{% for p in plans %}<form class="card" method="post">{{ csrf() }}<input type="hidden" name="ref" value="plan"><input type="hidden" name="id" value="{{ p.id }}"><h3>{{ p.name }} <span class="small muted">{{ p.audience }}</span></h3>
+  <label>Prix mensuel</label><input name="price_month" inputmode="numeric" value="{{ p.price_month | int }}"><label>Groupes max (vide : illimité)</label><input name="max_groups" value="{{ p.max_groups if p.max_groups is not none else '' }}">
+  <label class="check"><input type="checkbox" name="featured" value="1" {{ 'checked' if p.featured }}> <span>Mis en avant</span></label><textarea name="description" maxlength="2000">{{ p.description }}</textarea>
+  <select name="active"><option value="1" {{ 'selected' if p.active }}>Actif</option><option value="0" {{ 'selected' if not p.active }}>Désactivé</option></select><button class="btn sm">Enregistrer</button></form>{% endfor %}</div>
+{% endblock %}

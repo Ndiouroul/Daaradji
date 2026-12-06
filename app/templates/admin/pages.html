@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Pages{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="tabs">{% for s, v in slugs.items() %}<a class="{{ 'on' if slug == s }}" href="{{ url_for('admin.pages', slug=s) }}">{{ v[0] }}</a>{% endfor %}</div>
+<form class="card" method="post">{{ csrf() }}<input type="hidden" name="slug" value="{{ slug }}"><label>Titre</label><input name="title" required maxlength="160" value="{{ page.title }}">
+  <label>Contenu (texte, paragraphes séparés par une ligne vide)</label><textarea name="body" rows="18" maxlength="30000">{{ page.body }}</textarea>
+  <div class="row between"><span class="small muted">Version {{ page.version }}</span><span><a class="btn sm light" href="{{ url_for('public.page', slug=slug) }}" target="_blank" rel="noopener">Voir</a> <button class="btn sm">Publier</button></span></div></form>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, empty with context %}
+{% block title %}Invitations{% endblock %}
+{% block content %}
+{{ head("Invitations des établissements") }}
+<div class="card">{% for m in rows %}<div class="list-item"><span class="grow"><strong>{{ m.institution.name if m.institution else 'Établissement' }}</strong><div class="small muted">Rôle proposé : {{ m.role }}</div></span>
+  <form method="post" class="row">{{ csrf() }}<input type="hidden" name="member_id" value="{{ m.id }}"><button class="btn sm success" name="decision" value="accept">Accepter</button><button class="btn sm light" name="decision" value="decline">Refuser</button></form></div>
+{% else %}{{ empty('✉️', "Aucune invitation en attente.") }}{% endfor %}</div>
+{% endblock %}

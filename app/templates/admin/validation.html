@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf with context %}
+{% block title %}Validation{% endblock %}
+{% block content %}
+{% call head(req.entity_type ~ ' v' ~ req.entity_version, 'Demande ' ~ req.request_id, back=url_for('admin.validations')) %}{{ status('validation', req.status) }}{% endcall %}
+<div class="split"><div>
+  {% for r in results %}<div class="card"><div class="row between"><h3>{{ r.coherence_status }}</h3><span class="small muted">{{ (r.confidence * 100) | int }} % · {{ r.model_version }} · {{ r.created_at | dt }}</span></div>
+    {% for f in r.findings %}<div class="rev small"><span>{{ f.get('severity', '') }} {{ f.get('field', '') }}</span><span>{{ f.get('message') or f }}</span></div>{% else %}<p class="small muted">Aucune remarque.</p>{% endfor %}</div>{% else %}<div class="card"><p class="muted">Pas encore de résultat d'analyse.</p></div>{% endfor %}
+  <details class="card"><summary>Paquet transmis à l'analyse</summary><pre class="small">{{ payload }}</pre></details>
+</div><aside>
+  <div class="card"><dl class="kv"><dt>Propriétaire</dt><dd>{{ owner.display_name if owner else '—' }}</dd><dt>Moteur</dt><dd>{{ req.engine or '—' }}</dd><dt>Tentatives</dt><dd>{{ req.attempts }}</dd><dt>Décision</dt><dd>{{ req.decision or '—' }} {{ req.decision_reason }}</dd></dl></div>
+  {% if req.status != 'decided' %}<form class="card" method="post" action="{{ url_for('admin.validations') }}">{{ csrf() }}<input type="hidden" name="req_id" value="{{ req.id }}"><h3>Décision</h3><textarea name="note" maxlength="255" placeholder="Motif (obligatoire si refus)"></textarea>
+    <div class="row"><button class="btn sm success" name="decision" value="approved">Approuver</button><button class="btn sm danger" name="decision" value="rejected">Refuser</button></div></form>{% endif %}
+  <div class="card"><h3>Versions</h3>{% for v in versions %}<details><summary class="small">v{{ v.version_number }} · {{ v.created_at | dt('%d/%m/%Y') }}{% if v.sensitive_change %} · sensible{% endif %}</summary><pre class="small">{{ v.snapshot | tojson(indent=1) }}</pre></details>{% endfor %}</div>
+</aside></div>
+{% endblock %}

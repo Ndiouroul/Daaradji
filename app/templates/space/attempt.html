@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+<div class="card"><div class="row between"><h2>{{ a.title }}</h2>{% if att.deadline_at %}<span class="badge warning" data-deadline="{{ att.deadline_at.isoformat() }}Z">⏱ Fin à {{ att.deadline_at | dt('%H:%M') }}</span>{% endif %}</div>
+  {% if a.instructions %}<p class="muted">{{ a.instructions | nl2br }}</p>{% endif %}</div>
+<form method="post" data-attempt>{{ csrf() }}
+{% for q in questions %}{% set given = answers.get(q.id) %}
+<div class="card"><div class="row between top"><strong>Question {{ loop.index }}</strong><span class="small muted">{{ q.points }} pt{{ 's' if q.points > 1 }}</span></div>
+  {% if q.passage %}<blockquote class="card flat small">{{ q.passage | nl2br }}</blockquote>{% endif %}
+  <p class="mt">{{ q.prompt | nl2br }}</p>
+  {% if q.qtype == 'mcq' %}{% for o in q.options %}<label class="check"><input type="radio" name="q_{{ q.id }}" value="{{ loop.index0 }}" {{ 'checked' if given == loop.index0 | string }}> <span>{{ o }}</span></label>{% endfor %}
+  {% elif q.qtype == 'multi' %}{% for o in q.options %}<label class="check"><input type="checkbox" name="q_{{ q.id }}" value="{{ loop.index0 }}" {{ 'checked' if given and loop.index0 in given }}> <span>{{ o }}</span></label>{% endfor %}
+  {% elif q.qtype == 'scale' %}<div class="seg">{% for o in q.scale %}<label><input type="radio" name="q_{{ q.id }}" value="{{ loop.index0 }}" {{ 'checked' if given == loop.index0 | string }}><span>{{ o }}</span></label>{% endfor %}</div>
+  {% elif q.qtype == 'numeric' %}<input name="q_{{ q.id }}" inputmode="decimal" value="{{ given or '' }}">
+  {% elif q.qtype == 'short' %}<input name="q_{{ q.id }}" maxlength="500" value="{{ given or '' }}">
+  {% else %}<textarea name="q_{{ q.id }}" maxlength="8000">{{ given or '' }}</textarea>{% endif %}
+</div>{% endfor %}
+<div class="row"><button class="btn light" name="action" value="save">Enregistrer</button><button class="btn" name="action" value="submit" data-confirm-click="Rendre la copie ? Vous ne pourrez plus la modifier.">Rendre ma copie</button></div>
+</form>
+{% endblock %}

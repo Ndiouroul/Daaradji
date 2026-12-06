@@ -1,0 +1,10 @@
+{% from "partials/macros.html" import locality, class_picker, needs_picker with context %}
+<div class="fields"><div><label>Prénom</label><input name="first_name" required maxlength="80" value="{{ lr.first_name if lr else '' }}"></div>
+  <div><label>Nom</label><input name="last_name" maxlength="80" value="{{ lr.last_name if lr else '' }}"></div>
+  <div><label>Année de naissance</label><input type="number" name="birth_year" required min="1940" max="2030" value="{{ lr.birth_year if lr else '' }}"></div></div>
+<label>Classe</label>{{ class_picker(cycles, lr.class_code if lr else '', need_cycles=need_cycles) }}
+<div data-series class="hidden"><label>Série</label><select name="series"><option value="">—</option>{% for s in series %}<option value="{{ s.code }}" {{ 'selected' if lr and lr.series == s.code }}>{{ s.name }}</option>{% endfor %}</select></div>
+<div data-needs-wrap class="hidden">{{ needs_picker(subjects, lr.needs if lr else [], (lr.needs or [''])[0] if lr else '', goals, lr.goal if lr else '', lr.need_note if lr else '') }}</div>
+<label class="check"><input type="checkbox" name="same_locality" value="1" {{ 'checked' if not lr or (current_user.profile and lr.commune == current_user.profile.commune) }} data-same-locality> <span>Même localité que moi</span></label>
+<div data-own-locality>{{ locality(regions, obj=lr, communes=communes or [], required=False) }}</div>
+<label class="check"><input type="checkbox" name="needs_visible" value="1" {{ 'checked' if not lr or lr.needs_visible }}> <span>Montrer ses besoins (prénom et initiale uniquement) aux enseignants de la zone</span></label>

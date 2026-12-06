@@ -1,0 +1,78 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro idem() %}<input type="hidden" name="idempotency_key" data-idempotency value="">{% endmacro %}
+
+{% macro head(title, subtitle='', back=None) %}
+<div class="page-head"><div>{% if back %}<a class="back" href="{{ back }}">← Retour</a>{% endif %}
+  <h1>{{ title }}</h1>{% if subtitle %}<p class="muted">{{ subtitle }}</p>{% endif %}</div>
+  {% if caller %}<div class="row wrap">{{ caller() }}</div>{% endif %}</div>
+{% endmacro %}
+
+{% macro empty(icon, text, href=None, label=None) %}
+<div class="empty"><span class="e">{{ icon }}</span><p>{{ text }}</p>{% if href %}<p class="mt"><a class="btn sm" href="{{ href }}">{{ label }}</a></p>{% endif %}</div>
+{% endmacro %}
+
+{% macro bar(pct, tone='') %}{% set p = [[(pct or 0) | int, 0] | max, 100] | min %}<div class="progress {{ tone or ('low' if p < 40 else 'warn' if p < 65 else '') }}"><div class="w-{{ (p / 5) | round | int * 5 }}"></div></div>{% endmacro %}
+
+{% macro stars(value) %}{% set v = (value or 0) | round | int %}<span class="stars" title="{{ value }} / 5">{{ '★' * v }}{{ '☆' * (5 - v) }}</span>{% endmacro %}
+
+{% macro avatar(name, key=None, cls='') %}<span class="avatar {{ cls }}">{% if key %}<img src="{{ key | media }}" alt="" loading="lazy">{% else %}{{ name | initials }}{% endif %}</span>{% endmacro %}
+
+{% macro tutor_card(c, learner=None, PROX={}) %}
+<a class="card link" href="{{ url_for('public.tutor', tutor_id=c.id) }}">
+  <div class="row top">{{ avatar(c.name, c.photo_key) }}
+    <div class="grow"><div class="row between wrap"><strong>{{ c.name }}</strong>{% if c.featured %}<span class="badge secondary bg-secondary">À la une</span>{% endif %}</div>
+      <div class="small muted">{{ c.headline }}</div>
+      <div class="small">{{ stars(c.rating) }} <span class="muted">({{ c.rating_count }})</span> · {{ c.experience_years }} an{{ 's' if c.experience_years > 1 }} d'expérience</div>
+      <div>{% for s in c.subjects[:5] %}<span class="chip {{ 'spec' if s == c.specialty }}">{{ s | subject_icon }} {{ s | subject }}</span>{% endfor %}</div>
+      <div class="small muted">📍 {{ c.commune or c.region }}{% if c.proximity is not none and PROX %} · {{ PROX.get(c.proximity, '') }}{% endif %}{% if c.covers %} · <strong class="badge success">Se déplace chez vous</strong>{% endif %}
+        {% if learner and c.need_score >= 3 %} · <span class="needtag">Correspond aux besoins</span>{% endif %}</div>
+    </div></div>
+</a>
+{% endmacro %}
+
+{% macro lesson_row(les, href) %}
+<a class="list-item" href="{{ href }}"><div class="subj"><span class="ic">{{ les.subject | subject_icon }}</span></div>
+  <div class="grow"><strong>{{ les.subject | subject }}</strong> <span class="muted small">{{ les.class_code | cls }} · {{ 'En ligne' if les.mode == 'online' else 'En personne' }}</span>
+    <div class="small muted">{{ les.start_at | dt('%a %d/%m · %H:%M') }} – {{ les.end_at | dt('%H:%M') }}</div></div>
+  {{ status('lesson', les.status) }}</a>
+{% endmacro %}
+
+{% macro enrollment_row(e, href) %}
+<a class="list-item" href="{{ href }}"><div class="subj"><span class="ic">{{ e.subject | subject_icon }}</span></div>
+  <div class="grow"><strong>{{ e.subject | subject }}</strong> <span class="muted small">{{ e.formula_code | formula }}</span>
+    <div class="small muted">{{ e.days | days }} · {{ e.time }} · {{ e.sessions_paid }}/{{ e.sessions_total }} séances payées · N° {{ e.number }}</div></div>
+  {{ status('enrollment', e.status) }}</a>
+{% endmacro %}
+
+{% macro locality(regions, prefix='', obj=None, communes=[], required=True) %}
+<div class="fields" data-locality>
+  <div><label>Région</label><select name="{{ prefix }}region" data-region {{ 'required' if required }}><option value="">—</option>
+    {% for r in regions %}<option {{ 'selected' if obj and obj.region == r }}>{{ r }}</option>{% endfor %}</select></div>
+  <div><label>Commune</label><select name="{{ prefix }}commune" data-commune {{ 'required' if required }}><option value="">—</option>
+    {% for c in communes %}<option {{ 'selected' if obj and obj.commune == c }}>{{ c }}</option>{% endfor %}
+    {% if obj and obj.commune and obj.commune not in communes %}<option selected>{{ obj.commune }}</option>{% endif %}</select></div>
+  <div class="full"><label>Quartier <span class="muted small">(facultatif)</span></label><input name="{{ prefix }}quartier" maxlength="80" value="{{ obj.quartier if obj else '' }}"></div>
+</div>
+{% endmacro %}
+
+{% macro class_picker(cycles, selected='', name='class_code', need_cycles=()) %}
+{% for code, (cname, color, classes) in cycles.items() %}
+<fieldset class="cycle-{{ code }}"><legend>{{ cname }}</legend><div class="pick">
+  {% for k, short, label, exam in classes %}<label title="{{ label }}{{ ' — ' ~ exam if exam }}"><input type="radio" name="{{ name }}" value="{{ k }}" data-cycle="{{ code }}" data-needs="{{ 1 if code in need_cycles else 0 }}" data-exam="{{ exam }}" {{ 'checked' if selected == k }}><span>{{ short }}</span></label>{% endfor %}
+</div></fieldset>
+{% endfor %}
+{% endmacro %}
+
+{% macro needs_picker(subjects, selected=[], priority='', goals={}, goal='', note='', prefix='') %}
+<div data-needs-block>
+  <label>Matières où l'apprenant a besoin d'aide <span class="muted small">(la première cochée est prioritaire)</span></label>
+  <div class="pick subjects">{% for s in subjects %}<label data-subject-cycles="{{ (s.data or {}).get('cycles', []) | join(' ') }}"><input type="checkbox" name="{{ prefix }}needs" value="{{ s.code }}" {{ 'checked' if s.code in selected }}><span><i>{{ (s.data or {}).get('icon', '📘') }}</i>{{ s.name }}</span></label>{% endfor %}</div>
+  <label>Matière prioritaire</label><select name="{{ prefix }}need_priority"><option value="">— la première cochée —</option>{% for s in subjects %}<option value="{{ s.code }}" {{ 'selected' if priority == s.code }}>{{ s.name }}</option>{% endfor %}</select>
+  <label>Objectif</label><div class="seg">{% for k, (icon, label) in goals.items() %}<label {{ 'data-exam-only' if k == 'examen' }}><input type="radio" name="{{ prefix }}goal" value="{{ k }}" {{ 'checked' if goal == k or (not goal and k == 'notes') }}><span>{{ icon }} {{ label }}</span></label>{% endfor %}</div>
+  <label>Précisions <span class="muted small">(facultatif — aucune coordonnée)</span></label><input name="{{ prefix }}need_note" maxlength="255" value="{{ note }}" placeholder="Ex. : difficultés en géométrie depuis la 5e">
+</div>
+{% endmacro %}
+
+{% macro days_picker(DAYS, selected=[], name='days', allowed=None) %}
+<div class="pick days">{% for d in DAYS %}<label><input type="checkbox" name="{{ name }}" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in selected }} {{ 'disabled' if allowed is not none and loop.index0 not in allowed }}><span>{{ d[:3] }}</span></label>{% endfor %}</div>
+{% endmacro %}

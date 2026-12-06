@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf with context %}
+{% block title %}Sécurité{% endblock %}
+{% block content %}
+{{ head("Sécurité du compte", back=url_for('auth.profile')) }}
+<div class="grid g2">
+<form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="password"><h3>Changer de mot de passe</h3>
+  <label>Mot de passe actuel</label><input type="password" name="current" required autocomplete="current-password">
+  <label>Nouveau mot de passe</label><input type="password" name="password" required minlength="10" autocomplete="new-password">
+  <label>Confirmation</label><input type="password" name="password2" required minlength="10" autocomplete="new-password"><button class="btn">Modifier</button></form>
+<div class="card"><h3>Appareils connectés</h3>{% for s in sessions %}<div class="rev"><span class="small">{{ (s.user_agent or 'Appareil')[:60] }}<br><span class="muted">{{ s.last_seen_at | dt }}</span>{% if s.id == current_sid %} <span class="badge success">Cet appareil</span>{% endif %}</span>
+  {% if s.id != current_sid %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="revoke"><input type="hidden" name="session_id" value="{{ s.id }}"><button class="btn sm light">Déconnecter</button></form>{% endif %}</div>{% endfor %}</div>
+<div class="card"><h3>Jetons d'API (application mobile)</h3>
+  {% if new_token %}<div class="alert warning">Copiez ce jeton maintenant, il ne sera plus affiché : <code class="mono">{{ new_token }}</code></div>{% endif %}
+  {% for t in tokens %}<div class="rev"><span>{{ t.name }} <span class="small muted">· expire le {{ t.expires_at | dt('%d/%m/%Y') }}</span></span><form method="post">{{ csrf() }}<input type="hidden" name="action" value="revoke_token"><input type="hidden" name="token_id" value="{{ t.id }}"><button class="btn sm light">Révoquer</button></form></div>{% endfor %}
+  <form method="post" class="row mt">{{ csrf() }}<input type="hidden" name="action" value="token"><input name="name" maxlength="80" placeholder="Nom de l'appareil"><button class="btn sm">Créer</button></form></div>
+<form class="card" id="suppression" method="post" data-confirm="Supprimer définitivement votre compte ? Vos données personnelles seront anonymisées.">{{ csrf() }}<input type="hidden" name="action" value="delete"><h3>Supprimer mon compte</h3>
+  <p class="small muted">Impossible tant que des cours sont en cours ou qu'un solde reste à verser. Les écritures comptables sont conservées de façon anonyme (obligation légale).</p>
+  <label>Mot de passe</label><input type="password" name="password" required autocomplete="current-password"><button class="btn danger">Supprimer</button></form>
+</div>
+{% endblock %}

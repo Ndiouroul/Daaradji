@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, enrollment_row, empty with context %}
+{% block title %}Demandes{% endblock %}
+{% block content %}
+{{ head("Demandes de cours", "Répondez sous 48 h : passé ce délai, la demande expire.") }}
+{% for e in rows %}<div class="card"><div class="row between top"><div><strong>{{ e.learner.public_name }}</strong> · {{ e.class_code | cls }}<div class="small muted">{{ e.subject | subject }} · {{ e.formula_code | formula }} · {{ e.days | days }} à {{ e.time }} · dès le {{ e.start_date | dt('%d/%m') }} · {{ e.weeks }} semaines</div>
+  {% if e.mode == 'inperson' %}<div class="small">📍 {{ e.learner.commune }}{% if e.learner.quartier %}, {{ e.learner.quartier }}{% endif %} (adresse communiquée après paiement)</div>{% endif %}
+  {% if e.objective %}<p class="small">🎯 {{ e.objective }}</p>{% endif %}
+  <div class="small">Vous recevrez {{ e.unit_tutor_earn | fcfa }} par séance réalisée · expire le {{ e.hold_until | dt }}</div></div></div>
+  <form method="post" class="row wrap mt">{{ csrf() }}<input type="hidden" name="enrollment_id" value="{{ e.id }}"><button class="btn success sm" name="decision" value="accept">Accepter</button>
+    <input name="reason" maxlength="255" placeholder="Motif en cas de refus"><button class="btn danger sm" name="decision" value="reject">Refuser</button></form></div>
+{% else %}<div class="card">{{ empty('📥', "Aucune demande en attente.") }}</div>{% endfor %}
+<div class="section">Inscriptions en cours</div>
+<div class="card">{% for e in others %}{{ enrollment_row(e, url_for('space.enrollment', enrollment_id=e.id)) }}{% else %}<p class="muted small">Aucune.</p>{% endfor %}</div>
+{% endblock %}

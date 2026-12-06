@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, empty with context %}
+{% block title %}Favoris{% endblock %}
+{% block content %}
+{{ head("Mes favoris") }}
+<div class="card">{% for f in rows %}<div class="list-item"><span class="grow"><strong>{{ (f.snapshot or {}).get('name') or (f.snapshot or {}).get('title') or f.target_type }}</strong><div class="small muted">{{ {'tutor':'Enseignant','group':'Groupe','offering':'Programme','institution':'Établissement','resource':'Ressource'}.get(f.target_type, f.target_type) }}</div></span>
+  {% if f.target_type == 'tutor' %}<a class="btn sm light" href="{{ url_for('public.tutor', tutor_id=f.target_id) }}">Voir</a>{% elif f.target_type == 'resource' %}<a class="btn sm light" href="{{ url_for('public.resource', resource_id=f.target_id) }}">Voir</a>{% elif f.target_type == 'offering' %}<a class="btn sm light" href="{{ url_for('public.offering', offering_id=f.target_id) }}">Voir</a>{% endif %}
+  <form method="post">{{ csrf() }}<input type="hidden" name="target_type" value="{{ f.target_type }}"><input type="hidden" name="target_id" value="{{ f.target_id }}"><button class="btn sm ghost" title="Retirer">✕</button></form></div>
+{% else %}{{ empty('⭐', "Aucun favori.") }}{% endfor %}</div>
+{% endblock %}

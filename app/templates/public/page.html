@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}{{ page.title }}{% endblock %}
+{% block content %}<article class="card"><h1>{{ page.title }}</h1><div class="mt">{{ page.body | nl2br }}</div><p class="small muted mt">Version {{ page.version }} · mise à jour le {{ page.updated_at | dt('%d/%m/%Y') }}</p></article>{% endblock %}

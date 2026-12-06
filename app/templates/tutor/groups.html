@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, days_picker, empty with context %}
+{% block title %}Mes groupes{% endblock %}
+{% block content %}
+{{ head("Mes groupes", "5 élèves au plus, 2 séances de 2 h par semaine", back=url_for('tutor.home')) }}
+<div class="split"><div>
+{% for grp in rows %}{% set taken = seats(grp) %}
+  <div class="card"><div class="row between"><a href="{{ url_for('tutor.group', group_id=grp.id) }}"><strong>{{ grp.name }}</strong></a>{{ status('group', grp.status) }}</div>
+    <div class="small muted">{{ grp.subject | subject }} · {{ grp.class_code | cls }} · {{ grp.days | days }} {{ grp.time }} · {{ 'En ligne' if grp.mode == 'online' else '📍 ' ~ grp.commune }}</div>
+    <div class="seats">{% for i in range(grp.capacity) %}<span class="{{ 'full' if i < taken }}">{{ '👤' if i < taken else '' }}</span>{% endfor %}</div>
+    <div class="row mt"><a class="btn sm light" href="{{ url_for('tutor.groups', modifier=grp.id) }}">Modifier</a>{% if grp.status != 'closed' %}<form method="post" data-confirm="Fermer ce groupe aux nouvelles inscriptions ?">{{ csrf() }}<input type="hidden" name="action" value="close"><input type="hidden" name="group_id" value="{{ grp.id }}"><button class="btn sm ghost">Fermer</button></form>{% endif %}</div></div>
+{% else %}<div class="card">{{ empty('👥', "Aucun groupe. Créez-en un pour accueillir jusqu'à 5 élèves.") }}</div>{% endfor %}
+</div><aside>
+<form class="card" method="post">{{ csrf() }}{% if edit %}<input type="hidden" name="group_id" value="{{ edit.id }}">{% endif %}<h3>{{ 'Modifier le groupe' if edit else 'Nouveau groupe' }}</h3>
+  {% if group_formulas | length > 1 %}<select name="formula_code">{% for f in group_formulas %}<option value="{{ f.code }}" {{ 'selected' if edit and edit.formula_code == f.code }}>{{ f.label }}</option>{% endfor %}</select>{% else %}<input type="hidden" name="formula_code" value="{{ group_formulas[0].code if group_formulas else 'group' }}">{% endif %}
+  <label>Nom</label><input name="name" required maxlength="80" value="{{ edit.name if edit else '' }}" placeholder="Ex. : Maths 3e — préparation BFEM">
+  <label>Matière</label><select name="subject" required>{% for s in p.subjects or [] %}<option value="{{ s }}" {{ 'selected' if edit and edit.subject == s }}>{{ s | subject }}</option>{% endfor %}</select>
+  <label>Classe</label><select name="class_code" required>{% for c in p.cycles or [] %}<optgroup label="{{ cycles[c][0] }}">{% for k, short, label, exam in cycles[c][2] %}<option value="{{ k }}" {{ 'selected' if edit and edit.class_code == k }}>{{ label }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+  <label>Jours (2)</label>{{ days_picker(DAYS, edit.days if edit else []) }}
+  <label>Heure</label><select name="time">{% for t in TIMES %}<option {{ 'selected' if edit and edit.time == t }}>{{ t }}</option>{% endfor %}</select>
+  <label>Mode</label><div class="seg"><label><input type="radio" name="mode" value="online" {{ 'checked' if not edit or edit.mode == 'online' }}><span>💻 En ligne</span></label><label><input type="radio" name="mode" value="inperson" {{ 'checked' if edit and edit.mode == 'inperson' }}><span>📍 En personne</span></label></div>
+  <label>Commune (en personne)</label><select name="commune"><option value="">—</option>{% for c in communes %}<option {{ 'selected' if edit and edit.commune == c }}>{{ c }}</option>{% endfor %}</select>
+  <label>Lieu précis</label><input name="place" maxlength="160" value="{{ edit.place if edit else '' }}" placeholder="Salle, adresse">
+  <button class="btn block">Enregistrer</button></form></aside></div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import bar with context %}
+{% block title %}Résultat{% endblock %}
+{% block content %}
+<a class="back small" href="{{ url_for('space.evaluations') }}">← Évaluations</a>
+<div class="hero mt"><h2>{{ a.title }}</h2>
+  {% if att.status == 'graded' %}<p class="e">{{ att.score_pct | round | int }} %</p><p>{{ att.score }} / {{ att.max_score }} points</p>
+  {% else %}<p>Copie rendue : {{ 'en attente de correction par l\'enseignant' if att.needs_manual else status('attempt', att.status) }}.</p>{% endif %}</div>
+{% if att.feedback %}<div class="card"><h3>Appréciation</h3><p>{{ att.feedback | nl2br }}</p></div>{% endif %}
+{% if show %}{% for q in a.questions %}{% set r = (att.per_question or {}).get(q.id, {}) %}
+<div class="card"><div class="row between"><strong>{{ loop.index }}. {{ q.prompt | truncate(120) }}</strong><span>{{ '✅' if r.correct else ('❌' if r.correct is sameas false else '—') }} {{ r.score if r.score is not none else '' }}/{{ q.points }}</span></div>
+  {% if r.comment %}<p class="small">💬 {{ r.comment }}</p>{% endif %}{% if q.explanation %}<p class="small muted">💡 {{ q.explanation }}</p>{% endif %}</div>{% endfor %}{% endif %}
+{% if att.skills_difficult %}<div class="card"><h3>À retravailler</h3>{% for s in att.skills_difficult %}<span class="chip need">{{ s }}</span>{% endfor %}</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Équipe{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="split"><div class="card"><h3>Rôles d'administration</h3>{% for r in rows %}<div class="list-item"><span class="grow"><strong>{{ users[r.user_id].display_name if users.get(r.user_id) else r.user_id }}</strong><div class="small muted">{{ roles.get(r.role, r.role) }} · depuis le {{ r.created_at | dt('%d/%m/%Y') }}</div></span>
+  {% if r.user_id != current_user.id %}<form method="post" data-confirm="Retirer ce rôle ?">{{ csrf() }}<input type="hidden" name="action" value="revoke"><input type="hidden" name="assignment_id" value="{{ r.id }}"><button class="btn sm ghost">Retirer</button></form>{% endif %}</div>{% endfor %}</div>
+<aside><form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="invite"><h3>Attribuer un rôle</h3><input type="email" name="email" required maxlength="254" placeholder="Email d'un compte existant">
+  <select name="role">{% for k, l in roles.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select><button class="btn sm">Attribuer</button><p class="hint">Principe du moindre privilège : attribuez le rôle le plus restreint suffisant.</p></form></aside></div>
+{% endblock %}

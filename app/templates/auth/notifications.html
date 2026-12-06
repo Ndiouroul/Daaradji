@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, empty with context %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+{% call head("Notifications") %}<form method="post">{{ csrf() }}<button class="btn sm light">Tout marquer comme lu</button></form>{% endcall %}
+<div class="card">{% for n in rows %}<a class="list-item" href="{{ n.link if n.link and n.link.startswith('/') and not n.link.startswith('//') else '#' }}"><span class="grow">{% if not n.read_at %}<span class="dot">•</span> {% endif %}<strong>{{ n.title }}</strong><div class="small muted">{{ n.body }}</div></span><span class="small muted nowrap">{{ n.created_at | dt('%d/%m %H:%M') }}</span></a>
+{% else %}{{ empty('🔔', "Aucune notification.") }}{% endfor %}</div>
+{% endblock %}

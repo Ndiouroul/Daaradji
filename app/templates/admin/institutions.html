@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Établissements{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="card table-wrap"><table class="table"><thead><tr><th>Établissement</th><th>Responsable</th><th>Localité</th><th>Statut</th><th>Décision</th></tr></thead><tbody>
+{% for i in rows %}<tr><td><strong>{{ i.name }}</strong><div class="small muted">{{ 'Centre de formation' if i.kind == 'training_center' else 'École' }} · v{{ i.version }}</div></td><td>{{ owners[i.owner_id].display_name if owners.get(i.owner_id) else '—' }}</td><td>{{ i.commune }}</td><td>{{ status('institution', i.status) }}</td>
+  <td><form method="post" class="row">{{ csrf() }}<input type="hidden" name="institution_id" value="{{ i.id }}"><input name="note" maxlength="255" placeholder="Motif"><button class="btn sm success" name="decision" value="active">Activer</button><button class="btn sm danger" name="decision" value="suspended">Suspendre</button><button class="btn sm light" name="decision" value="draft">À corriger</button></form></td></tr>
+{% else %}<tr><td colspan="5" class="muted">Aucun établissement.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, empty with context %}
+{% block title %}Recrutement{% endblock %}
+{% block content %}
+{{ head("Recrutement d'enseignants", "Seuls les enseignants vérifiés peuvent postuler.", back=url_for('institution.home')) }}
+<div class="split"><div>
+  <div class="card"><h3>Candidatures</h3>{% for a in applications %}<div class="list-item"><span class="grow"><a href="{{ url_for('public.tutor', tutor_id=a.tutor_id) }}"><strong>{{ a.tutor.display_name }}</strong></a> · {{ a.job.title }}{% if a.message %}<div class="small muted">{{ a.message | truncate(160) }}</div>{% endif %}</span>
+    {% if a.status == 'sent' %}<form method="post" class="row">{{ csrf() }}<input type="hidden" name="application_id" value="{{ a.id }}"><button class="btn sm success" name="action" value="accept">Accepter</button><button class="btn sm light" name="action" value="decline">Décliner</button></form>{% else %}{{ status('application', a.status) }}{% endif %}</div>
+  {% else %}<p class="muted small">Aucune candidature.</p>{% endfor %}</div>
+  <div class="card"><h3>Offres</h3>{% for j in jobs %}<div class="list-item"><span class="grow"><strong>{{ j.title }}</strong><div class="small muted">{% for s in j.subjects or [] %}{{ s | subject }}{{ ', ' if not loop.last }}{% endfor %} · {{ j.created_at | dt('%d/%m/%Y') }}</div></span>{{ status('job', j.status) }}
+    {% if j.status == 'open' %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="close"><input type="hidden" name="job_id" value="{{ j.id }}"><button class="btn sm ghost">Clore</button></form>{% endif %}</div>{% else %}{{ empty('🧑‍🏫', "Aucune offre publiée.") }}{% endfor %}</div>
+</div><aside><form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="post"><h3>Publier une offre</h3>
+  <input name="title" required maxlength="160" placeholder="Intitulé du poste"><textarea name="description" required maxlength="5000" placeholder="Missions, horaires, profil recherché"></textarea>
+  <label>Matières</label><div class="pick subjects">{% for s in subjects %}<label><input type="checkbox" name="subjects" value="{{ s.code }}"><span>{{ s.icon }} {{ s.name }}</span></label>{% endfor %}</div><button class="btn block">Publier</button></form></aside></div>
+{% endblock %}

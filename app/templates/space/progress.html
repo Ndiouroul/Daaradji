@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, bar, empty with context %}
+{% block title %}Progrès{% endblock %}
+{% block content %}
+{{ head("Progrès" ~ (' de ' ~ lr.first_name if lr else '')) }}
+{% if family | length > 1 %}<div class="tabs">{% for f in family %}<a class="{{ 'on' if lr and lr.id == f.id }}" href="{{ url_for('space.progress', learner=f.id) }}">{{ f.first_name }}</a>{% endfor %}</div>{% endif %}
+{% if not data %}{{ empty('📈', "Ajoutez un apprenant pour suivre ses progrès.", url_for('space.children'), "Ajouter") }}{% else %}
+<div class="grid g4">
+  <div class="stat bg-primary"><b>{{ data.sessions }}</b>séances suivies</div>
+  <div class="stat bg-success"><b>{{ data.hours }} h</b>de cours</div>
+  <div class="stat bg-secondary"><b>{{ data.average if data.average is not none else '—' }}{{ ' %' if data.average is not none }}</b>moyenne aux évaluations</div>
+  <div class="stat bg-high"><b>{{ data.goals_done }}/{{ data.goals_done + data.goals_open }}</b>objectifs atteints</div></div>
+<div class="split mt"><div>
+  <div class="card"><h3>Résultats</h3>{% if data.series %}<div class="spark">{% for s in data.series %}<i class="h-{{ ((s.pct or 0) / 5) | round | int * 5 }}" title="{{ s.title }} : {{ s.pct | round | int }} %"></i>{% endfor %}</div>
+    {% for s in data.series | reverse %}{% if loop.index <= 8 %}<a class="rev" href="{{ url_for('space.result', attempt_id=s.id) }}"><span>{{ s.title }} <span class="small muted">{{ s.date | dt('%d/%m') }}</span></span><strong>{{ s.pct | round | int }} %</strong></a>{% endif %}{% endfor %}
+    {% else %}<p class="muted small">Pas encore d'évaluation corrigée.</p>{% endif %}</div>
+  <div class="card bars"><h3>Compétences à renforcer</h3>{% for node, m in data.to_improve %}<div class="bar"><span class="grow">{{ node.name }}</span>{{ bar(m.level * 100) }}<span class="small">{{ (m.level * 100) | int }} %</span></div>{% else %}<p class="muted small">Rien à signaler.</p>{% endfor %}</div>
+  <div class="card bars"><h3>Compétences acquises</h3>{% for node, m in data.acquired %}<div class="bar"><span class="grow">✅ {{ node.name }}</span>{{ bar(m.level * 100) }}</div>{% else %}<p class="muted small">Elles apparaîtront au fil des évaluations.</p>{% endfor %}</div>
+</div><aside>
+  <div class="card"><h3>Recommandations</h3>{% for r in data.recommendations %}<p class="small">💡 {{ r }}</p>{% else %}<p class="small muted">Continuez ainsi !</p>{% endfor %}</div>
+  <div class="card"><h3>Parcours</h3>{% for p in paths %}<a class="list-item" href="{{ url_for('space.path', path_id=p.id) }}"><span class="grow"><strong>{{ p.title }}</strong><div class="small muted">{{ p.general_objective | truncate(80) }}</div></span></a>{% else %}<p class="small muted">Votre enseignant peut créer un parcours personnalisé.</p>{% endfor %}</div>
+</aside></div>{% endif %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ r.title }}{% endblock %}
+{% block content %}
+<a class="back small" href="{{ url_for('public.library') }}">← Ressources</a>
+<div class="card mt"><h1>{{ r.title }}</h1><p class="muted">{{ kinds.get(r.kind, r.kind) }}{% if r.subject %} · {{ r.subject | subject }}{% endif %}{% if r.class_code %} · {{ r.class_code | cls }}{% endif %}</p>
+  <p class="mt">{{ r.description | nl2br }}</p>
+  {% if r.file_key %}
+    {% if r.mime and r.mime.startswith('audio/') %}<audio controls preload="none" src="{{ url_for('public.media', key=r.file_key) }}"></audio>
+    {% elif r.mime and r.mime.startswith('video/') %}<video controls preload="none" src="{{ url_for('public.media', key=r.file_key) }}"></video>{% endif %}
+    <p class="mt"><a class="btn" href="{{ url_for('public.resource_file', resource_id=r.id) }}">Télécharger</a></p>{% endif %}
+</div>
+{% endblock %}

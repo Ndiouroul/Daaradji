@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr" data-theme="{{ theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1E88E5">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>{% block title %}DARRAJII-XAMXAM{% endblock %} · Tutorat au Sénégal</title>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='img/logo.jpg') }}">
+<link rel="manifest" href="{{ url_for('public.manifest') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body>
+{% set u = current_user %}
+{% set ep = request.endpoint or '' %}
+<header class="topbar"><div class="in">
+  <a class="brand" href="{{ url_for('public.home', site=1) if u else url_for('public.home') }}"><img src="{{ url_for('static', filename='img/logo.jpg') }}" alt="">
+    <span>DARRAJII-XAMXAM<small>Education Center</small></span></a>
+  <nav class="nav">
+    <a class="desk {{ 'on' if ep.startswith('public.tutor') }}" href="{{ url_for('public.tutors') }}">Enseignants</a>
+    <a class="desk {{ 'on' if ep == 'public.groups' }}" href="{{ url_for('public.groups') }}">Groupes</a>
+    <a class="desk" href="{{ url_for('public.library') }}">Ressources</a>
+    <a class="desk" href="{{ url_for('public.pricing') }}">Tarifs</a>
+    {% if u %}
+      {% if u.is_tutor %}<a class="desk {{ 'on' if ep.startswith('tutor.') }}" href="{{ url_for('tutor.home') }}">Mon espace</a>
+      {% elif u.role in ('institution', 'training_center') %}<a class="desk {{ 'on' if ep.startswith('institution.') }}" href="{{ url_for('institution.home') }}">Mon établissement</a>
+      {% elif u.role %}<a class="desk {{ 'on' if ep.startswith('space.') }}" href="{{ url_for('space.home') }}">Mon espace</a>{% endif %}
+      {% if is_staff %}<a class="desk" href="{{ url_for('admin.home') }}">Administration</a>{% endif %}
+      <a class="desk" href="{{ url_for('space.messages') }}">Messages {% if unread_messages %}<span class="dot">{{ unread_messages }}</span>{% endif %}</a>
+      <a href="{{ url_for('auth.notifications') }}" title="Notifications" aria-label="Notifications">🔔{% if unread_notifications %}<span class="dot">{{ unread_notifications }}</span>{% endif %}</a>
+      <a href="{{ url_for('auth.profile') }}" title="Mon profil"><span class="user-avatar">{{ (u.first_name or u.pseudo or '?') | initials }}</span></a>
+      <form class="inline desk" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button title="Se déconnecter">⎋</button></form>
+    {% else %}
+      <a href="{{ url_for('auth.login') }}">Connexion</a>
+      <a class="btn sm" href="{{ url_for('auth.signup') }}">S'inscrire</a>
+    {% endif %}
+  </nav>
+</div></header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
+<div class="flashes">{% for cat, msg in messages %}<div class="alert {{ cat if cat in ('success','error','info','warning') else 'info' }}" role="status" data-autoclose>{{ msg }}<button class="close" type="button" aria-label="Fermer">×</button></div>{% endfor %}</div>
+{% endif %}{% endwith %}
+
+<main>{% block content %}{% endblock %}</main>
+
+<footer class="no-print"><div class="in tc small muted">
+  <p><a href="{{ url_for('public.page', slug='presentation') }}">Présentation</a> · <a href="{{ url_for('public.page', slug='fonctionnement') }}">Fonctionnement</a> ·
+  <a href="{{ url_for('public.page', slug='faq') }}">FAQ</a> · <a href="{{ url_for('public.page', slug='conditions') }}">Conditions</a> ·
+  <a href="{{ url_for('public.page', slug='confidentialite') }}">Confidentialité</a> · <a href="{{ url_for('public.institutions_list') }}">Établissements</a> · <a href="{{ url_for('public.contact') }}">Contact</a></p>
+  <p>DARRAJII-XAMXAM Education Center · Données personnelles traitées conformément à la loi n° 2008-12.</p>
+  {% if u %}<form class="inline" method="post" action="{{ url_for('auth.theme') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
+    Thème : {% for k, l in (('auto','Auto'),('light','Clair'),('dark','Sombre')) %}<button class="btn ghost sm" name="theme" value="{{ k }}" {{ 'disabled' if theme == k }}>{{ l }}</button>{% endfor %}</form>{% endif %}
+</div></footer>
+
+{% if u and u.state == 'active' %}
+<nav class="tabbar no-print" aria-label="Navigation principale">
+{% if u.is_tutor %}
+  {% set tabs = [('tutor.home','🏠','Accueil'), ('tutor.requests_','📥','Demandes'), ('space.enrollments','📅','Cours'), ('space.messages','💬','Messages'), ('auth.profile','👤','Profil')] %}
+{% elif u.role in ('institution', 'training_center') %}
+  {% set tabs = [('institution.home','🏫','Accueil'), ('institution.offerings','📚','Programmes'), ('institution.enrollments','🧾','Inscrits'), ('space.messages','💬','Messages'), ('auth.profile','👤','Profil')] %}
+{% elif u.role %}
+  {% set tabs = [('space.home','🏠','Accueil'), ('public.tutors','🔎','Enseignants'), ('space.enrollments','📅','Cours'), ('space.progress','📈','Progrès'), ('space.messages','💬','Messages')] %}
+{% else %}
+  {% set tabs = [('admin.home','🛡️','Admin'), ('space.messages','💬','Messages'), ('auth.profile','👤','Profil')] %}
+{% endif %}
+{% for endpoint, icon, label in tabs %}<a class="tab {{ 'on' if ep == endpoint }}" href="{{ url_for(endpoint) }}"><span class="i">{{ icon }}</span>{{ label }}{% if endpoint == 'space.messages' and unread_messages %}<span class="dot">{{ unread_messages }}</span>{% endif %}</a>{% endfor %}
+</nav>
+{% endif %}
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

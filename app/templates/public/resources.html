@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, empty with context %}
+{% block title %}Ressources{% endblock %}
+{% block content %}
+{{ head("Ressources pédagogiques", "Fiches, exercices, corrigés et annales publiés par les enseignants") }}
+<form class="card row wrap" method="get">
+  <select name="subject"><option value="">Toutes les matières</option>{% for s in subjects %}<option value="{{ s.code }}" {{ 'selected' if args.subject == s.code }}>{{ s.name }}</option>{% endfor %}</select>
+  <select name="kind"><option value="">Tous les types</option>{% for k, l in kinds.items() %}<option value="{{ k }}" {{ 'selected' if args.kind == k }}>{{ l }}</option>{% endfor %}</select>
+  <button class="btn sm">Filtrer</button></form>
+<div class="card">{% for r in rows %}<a class="list-item" href="{{ url_for('public.resource', resource_id=r.id) }}"><span class="subj"><span class="ic">{{ r.subject | subject_icon if r.subject else '📄' }}</span></span>
+  <span class="grow"><strong>{{ r.title }}</strong><div class="small muted">{{ kinds.get(r.kind, r.kind) }}{% if r.subject %} · {{ r.subject | subject }}{% endif %}{% if r.class_code %} · {{ r.class_code | cls }}{% endif %} · {{ r.downloads }} téléchargement{{ 's' if r.downloads > 1 }}</div></span></a>
+{% else %}{{ empty('📚', "Aucune ressource accessible avec ces critères.") }}{% endfor %}</div>
+{% endblock %}

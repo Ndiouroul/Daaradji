@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf with context %}
+{% block title %}Séance{% endblock %}
+{% block content %}
+{% call head((les.subject | subject) ~ ' — ' ~ (les.start_at | dt('%A %d/%m à %H:%M')), (les.class_code | cls) ~ ' · ' ~ ('En ligne' if les.mode == 'online' else 'En personne : ' ~ (place or '')), back=url_for('space.enrollments')) %}{{ status('lesson', les.status) }}{% endcall %}
+<div class="split"><div>
+  {% if les.status in ('confirmed', 'in_progress') %}<div class="card"><div class="row wrap">
+    {% if les.mode == 'online' %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="start"><button class="btn">🎥 {{ 'Rejoindre' if les.status == 'in_progress' else 'Démarrer' }} la classe virtuelle</button></form>
+    {% elif les.status == 'confirmed' %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="start"><button class="btn">▶ Démarrer la séance</button></form>{% endif %}</div></div>
+  <form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="complete"><h3>Clôturer la séance</h3>
+    {% for p in parts %}{% set lr = learners[p.learner_id] %}<div class="rev"><span>{{ lr.public_name }}{% if not p.paid %} <span class="badge warning">non payée</span>{% endif %}</span>
+      <select name="attendance_{{ p.id }}"><option value="present">Présent</option><option value="late">En retard</option><option value="absent">Absent</option></select></div>{% endfor %}
+    <p class="hint">Après clôture, votre rémunération est « en attente » pendant le délai de contestation puis disponible.</p><button class="btn success">Séance réalisée</button></form>{% endif %}
+  {% if les.status in ('in_progress', 'completed', 'no_show') %}<form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="report"><h3>Compte rendu</h3>
+    {% set r = les.report or {} %}<label>Notions travaillées</label><textarea name="summary" required maxlength="4000">{{ r.summary or '' }}</textarea>
+    {% if skills %}<label>Compétences travaillées</label><div class="pick">{% for sid, label in skills %}<label><input type="checkbox" name="skills" value="{{ sid }}" {{ 'checked' if sid in (r.skills or []) }}><span>{{ label }}</span></label>{% endfor %}</div>{% endif %}
+    <label>Travail à faire</label><textarea name="homework" maxlength="2000">{{ r.homework or '' }}</textarea>
+    <label>Observations</label><textarea name="observations" maxlength="2000">{{ r.observations or '' }}</textarea>
+    <label>Difficultés</label><textarea name="difficulties" maxlength="2000">{{ r.difficulties or '' }}</textarea>
+    <label>Prochaines étapes</label><textarea name="next_steps" maxlength="2000">{{ r.next_steps or '' }}</textarea><button class="btn">Enregistrer et partager avec la famille</button></form>{% endif %}
+</div><aside>
+  <div class="card"><h3>Participants</h3>{% for p in parts %}<div class="rev"><span>{{ learners[p.learner_id].public_name }}</span><span class="small">{{ p.attendance or '—' }}</span></div>{% endfor %}</div>
+  {% if quizzes and les.status in ('confirmed', 'in_progress', 'completed') %}<form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="assign"><h3>Assigner une évaluation</h3>
+    <select name="assessment_id">{% for a in quizzes %}<option value="{{ a.id }}">{{ a.title }}</option>{% endfor %}</select><input type="number" name="due_days" min="1" max="60" placeholder="À rendre sous (jours)"><button class="btn sm">Assigner</button></form>{% endif %}
+  {% if les.status in ('pending', 'confirmed') %}<form class="card" method="post" data-confirm="Reporter cette séance en fin d'abonnement ?">{{ csrf() }}<input type="hidden" name="action" value="cancel"><h3>Empêchement</h3><input name="reason" required maxlength="255" placeholder="Motif"><button class="btn danger sm">Reporter la séance</button></form>{% endif %}
+  <div class="card"><h3>Historique</h3>{% for ev in events %}<div class="rev small"><span>{{ status('lesson', ev.to_status) }} {{ ev.reason }}</span><span class="muted">{{ ev.created_at | dt('%d/%m %H:%M') }}</span></div>{% endfor %}</div>
+</aside></div>
+{% endblock %}

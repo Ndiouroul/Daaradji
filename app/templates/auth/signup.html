@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, locality, class_picker, needs_picker with context %}
+{% block title %}Inscription{% endblock %}
+{% block content %}
+<div class="medium">
+<div class="tc"><img class="brand-logo" src="{{ url_for('static', filename='img/logo.jpg') }}" alt=""><h1>Créer mon compte</h1><p class="muted">Un seul formulaire, puis un lien de vérification par email.</p></div>
+<form method="post" class="card mt" data-signup>{{ csrf() }}
+  <div class="label">Je suis…</div>
+  <div class="seg">{% for code, label in roles.items() %}<label><input type="radio" name="role" value="{{ code }}" {{ 'checked' if role == code }} required><span>{{ {'learner':'🧑‍🎓','parent':'👨‍👩‍👧','tutor':'👩‍🏫','institution':'🏫','training_center':'🏢'}[code] }} {{ label }}</span></label>{% endfor %}</div>
+
+  <div class="fields">
+    <div><label>Prénom</label><input name="first_name" required maxlength="80" value="{{ form.first_name or '' }}" autocomplete="given-name"></div>
+    <div data-role-section="learner parent tutor"><label>Nom</label><input name="last_name" maxlength="80" value="{{ form.last_name or '' }}" autocomplete="family-name"></div>
+    <div><label>Email</label><input type="email" name="email" required maxlength="160" value="{{ form.email or '' }}" autocomplete="email"></div>
+    <div><label>Téléphone <span class="muted small" data-role-section="learner parent institution training_center">(facultatif)</span></label><input name="phone" inputmode="tel" maxlength="20" placeholder="77 123 45 67" value="{{ form.phone or '' }}" autocomplete="tel">
+      <p class="hint">Jamais affiché publiquement.</p></div>
+    <div><label>Nom d'utilisateur <span class="muted small">(facultatif)</span></label><input name="username" maxlength="30" pattern="[A-Za-z0-9._-]{3,30}" value="{{ form.username or '' }}" autocomplete="username"></div>
+    <div></div>
+    <div><label>Mot de passe</label><input type="password" name="password" required minlength="10" autocomplete="new-password"><p class="hint">10 caractères au moins.</p></div>
+    <div><label>Confirmation</label><input type="password" name="password2" required minlength="10" autocomplete="new-password"></div>
+  </div>
+
+  <div data-role-section="institution training_center"><label>Nom de l'établissement</label><input name="institution_name" maxlength="160" value="{{ form.institution_name or '' }}"></div>
+
+  <div class="label">Localité</div>
+  {{ locality(regions, obj=form) }}
+
+  <div data-role-section="learner">
+    <div class="label">Ma scolarité</div>
+    <label>Année de naissance</label><input type="number" name="birth_year" min="1940" max="2030" value="{{ form.birth_year or '' }}" data-birth-year>
+    <div data-minor class="hidden"><div class="alert warning">Tu es mineur(e) : ton responsable légal doit accepter ton inscription avant toute réservation.</div>
+      <label>Email de ton parent / responsable</label><input type="email" name="guardian_email" maxlength="160" value="{{ form.guardian_email or '' }}"></div>
+    <label>Classe</label>{{ class_picker(cycles, form.class_code or '', need_cycles=need_cycles) }}
+    <div data-series class="hidden"><label>Série</label><select name="series"><option value="">—</option>{% for s in series %}<option value="{{ s.code }}" {{ 'selected' if form.series == s.code }}>{{ s.name }}</option>{% endfor %}</select></div>
+    <div data-needs-wrap class="hidden">{{ needs_picker(subjects, form.getlist('needs') if form.getlist else [], form.need_priority or '', goals, form.goal or '', form.need_note or '') }}</div>
+  </div>
+
+  <div data-role-section="tutor">
+    <div class="label">Mon enseignement</div>
+    <label>Profil</label><select name="tutor_kind">{% for k in tutor_kinds %}<option value="{{ k.code }}" {{ 'selected' if form.tutor_kind == k.code }}>{{ k.name }}</option>{% endfor %}</select>
+    <label>Niveaux enseignés</label><div class="pick">{% for code, (cname, color, classes) in cycles.items() %}<label><input type="checkbox" name="cycles" value="{{ code }}" {{ 'checked' if form.getlist and code in form.getlist('cycles') }}><span>{{ cname }}</span></label>{% endfor %}</div>
+    <label>Spécialité (matière principale)</label>
+    <div class="pick subjects spec">{% for s in subjects %}<label data-subject-cycles="{{ (s.data or {}).get('cycles', []) | join(' ') }}"><input type="radio" name="specialty" value="{{ s.code }}" {{ 'checked' if form.specialty == s.code }}><span><i>{{ (s.data or {}).get('icon', '📘') }}</i>{{ s.name }}</span></label>{% endfor %}</div>
+    <label>Autres matières</label>
+    <div class="pick subjects">{% for s in subjects %}<label data-subject-cycles="{{ (s.data or {}).get('cycles', []) | join(' ') }}"><input type="checkbox" name="subjects" value="{{ s.code }}" {{ 'checked' if form.getlist and s.code in form.getlist('subjects') }}><span><i>{{ (s.data or {}).get('icon', '📘') }}</i>{{ s.name }}</span></label>{% endfor %}</div>
+    <label>Années d'expérience</label><input type="number" name="experience_years" min="0" max="60" value="{{ form.experience_years or 0 }}">
+    <label>Départements où je peux me déplacer</label><div class="pick" data-zones><span class="muted small">Choisissez d'abord votre région.</span></div>
+  </div>
+
+  <label class="check"><input type="checkbox" name="accept_terms" value="1" required> <span>J'accepte les <a href="{{ url_for('public.page', slug='conditions') }}" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="{{ url_for('public.page', slug='confidentialite') }}" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>
+  <button class="btn block">Créer mon compte</button>
+  <p class="tc small">Déjà inscrit ? <a href="{{ url_for('auth.login') }}">Se connecter</a></p>
+</form></div>
+{% endblock %}

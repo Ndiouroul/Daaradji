@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, enrollment_row, empty with context %}
+{% block title %}Mes cours{% endblock %}
+{% block content %}
+{{ head("Mes cours") }}
+<div class="row between mb"><a class="btn sm light" href="{{ url_for('space.enrollments', semaine=offset - 1) }}">← Semaine précédente</a>
+  <strong>Semaine du {{ d0 | dt('%d/%m') }} au {{ d1 | dt('%d/%m/%Y') }}</strong>
+  <a class="btn sm light" href="{{ url_for('space.enrollments', semaine=offset + 1) }}">Semaine suivante →</a></div>
+<div class="week mb">{% for i in range(7) %}{% set day = d0 + timedelta_days(i) %}
+  <div class="day {{ 'today' if day == today }}"><h4>{{ DAYS[i] }} {{ day | dt('%d/%m') }}</h4>
+    {% for les in week if to_local(les.start_at).date() == day %}
+    <a class="ev {{ les.status }}" href="{{ url_for('tutor.lesson', lesson_id=les.id) if current_user.is_tutor else url_for('space.lesson', lesson_id=les.id) }}"><strong>{{ les.start_at | dt('%H:%M') }}</strong> {{ les.subject | subject }}<br><span class="muted">{{ les.class_code | cls }} · {{ 'en ligne' if les.mode == 'online' else 'en personne' }}</span></a>
+    {% endfor %}</div>{% endfor %}</div>
+<div class="section">Inscriptions</div>
+<div class="card">{% for e in rows %}{{ enrollment_row(e, url_for('space.enrollment', enrollment_id=e.id)) }}{% else %}{{ empty('📚', "Aucune inscription.") }}{% endfor %}</div>
+{% endblock %}

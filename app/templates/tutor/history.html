@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, lesson_row, empty with context %}
+{% block title %}Historique{% endblock %}
+{% block content %}
+{{ head("Historique des séances", back=url_for('tutor.home')) }}
+{% if overdue %}<div class="alert warning">{{ overdue | length }} séance(s) passée(s) non clôturée(s) : déclarez la présence pour être rémunéré.</div>{% endif %}
+<div class="card">{% for les in rows %}{{ lesson_row(les, url_for('tutor.lesson', lesson_id=les.id)) }}{% else %}{{ empty('🕘', "Aucune séance passée.") }}{% endfor %}</div>
+{% endblock %}

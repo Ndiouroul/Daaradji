@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, empty with context %}
+{% block title %}Évaluations{% endblock %}
+{% block content %}
+{{ head("Évaluations", back=url_for('tutor.home')) }}
+{% if to_grade %}<div class="card"><h3>Copies à corriger ({{ to_grade | length }})</h3>{% for att in to_grade %}<a class="list-item" href="{{ url_for('tutor.grade', attempt_id=att.id) }}"><span class="grow">Copie du {{ att.submitted_at | dt }}</span><span class="btn sm">Corriger</span></a>{% endfor %}</div>{% endif %}
+<div class="split"><div class="card"><h3>Mes évaluations</h3>
+  {% for a in rows %}<a class="list-item" href="{{ url_for('tutor.evaluation', assessment_id=a.id) }}"><span class="subj"><span class="ic">{{ a.subject | subject_icon }}</span></span><span class="grow"><strong>{{ a.title }}</strong>{% if a.ai_generated %} <span class="badge warning">IA — à vérifier</span>{% endif %}<div class="small muted">{{ kinds.get(a.kind, a.kind) }} · {{ a.subject | subject }} {{ a.class_code | cls if a.class_code else '' }} · {{ a.questions | length }} question{{ 's' if a.questions | length > 1 }}</div></span>{{ status('assessment', a.status) }}</a>
+  {% else %}{{ empty('📝', "Aucune évaluation.") }}{% endfor %}</div>
+<aside>
+  <form class="card" method="post">{{ csrf() }}<h3>Nouvelle évaluation</h3>
+    <input name="title" required maxlength="160" placeholder="Titre">
+    <select name="kind">{% for k, l in kinds.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
+    <select name="subject" required>{% for s in subjects %}<option value="{{ s.code }}">{{ s.name }}</option>{% endfor %}</select>
+    <select name="class_code"><option value="">Classe (facultatif)</option>{% for code, c in cycles.items() %}<optgroup label="{{ c[0] }}">{% for k, short, label, exam in c[2] %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+    <input type="number" name="time_limit_min" min="0" max="240" placeholder="Durée en minutes (0 : libre)"><textarea name="instructions" maxlength="4000" placeholder="Consignes"></textarea><button class="btn sm">Créer</button></form>
+  <form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="ai_draft"><h3>🤖 Brouillon d'exercices</h3><p class="small muted">Questions proposées à partir du programme (et du modèle d'IA s'il est disponible) : toujours à relire avant publication.</p>
+    <select name="subject" required>{% for s in subjects %}<option value="{{ s.code }}">{{ s.name }}</option>{% endfor %}</select>
+    <select name="class_code" required>{% for code, c in cycles.items() %}<optgroup label="{{ c[0] }}">{% for k, short, label, exam in c[2] %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+    <input type="number" name="count" min="1" max="15" value="5"><button class="btn sm light">Générer</button></form>
+</aside></div>
+{% endblock %}

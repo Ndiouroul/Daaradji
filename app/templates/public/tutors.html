@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, tutor_card, empty with context %}
+{% block title %}Trouver un enseignant{% endblock %}
+{% block content %}
+{{ head("Trouver un enseignant", ("Résultats adaptés à " ~ learner.first_name ~ " (" ~ (learner.class_code | cls) ~ ")") if learner else "Enseignants vérifiés par l'équipe DARRAJII-XAMXAM") }}
+<form class="card" method="get">
+  <div class="fields">
+    <div><label>Matière</label><select name="subject"><option value="">Toutes</option>{% for s in subjects %}<option value="{{ s.code }}" {{ 'selected' if args.subject == s.code }}>{{ (s.data or {}).get('icon', '') }} {{ s.name }}</option>{% endfor %}</select></div>
+    <div><label>Niveau</label><select name="cycle"><option value="">Tous</option>{% for code, c in cycles.items() %}<option value="{{ code }}" {{ 'selected' if args.cycle == code }}>{{ c[0] }}</option>{% endfor %}</select></div>
+    <div><label>Formule</label><select name="formula"><option value="">Toutes</option>{% for f in formulas %}<option value="{{ f.code }}" {{ 'selected' if args.formula == f.code }}>{{ f.label }}</option>{% endfor %}</select></div>
+    <div><label>Région</label><select name="region"><option value="">Toutes</option>{% for r in regions %}<option {{ 'selected' if args.region == r }}>{{ r }}</option>{% endfor %}</select></div>
+    <div><label>Langue</label><select name="language"><option value="">Toutes</option>{% for l in languages %}<option value="{{ l.code }}" {{ 'selected' if args.language == l.code }}>{{ l.name }}</option>{% endfor %}</select></div>
+    <div><label>Mots-clés</label><input name="q" value="{{ args.q or '' }}" maxlength="80" placeholder="Nom, méthode…"></div>
+  </div>
+  {% if learner %}<input type="hidden" name="learner" value="{{ learner.id }}">{% endif %}
+  <div class="row"><button class="btn">Rechercher</button><a class="btn ghost" href="{{ url_for('public.tutors') }}">Réinitialiser</a></div>
+</form>
+<p class="small muted">{{ results | length }} enseignant{{ 's' if results | length > 1 }} — classés selon les besoins de l'apprenant, la proximité puis les avis.</p>
+<div class="grid g2">{% for c in results %}{{ tutor_card(c, learner, PROX) }}{% else %}<div class="full">{{ empty('🔎', "Aucun enseignant ne correspond à ces critères. Essayez le cours en ligne ou élargissez la zone.") }}</div>{% endfor %}</div>
+{% endblock %}

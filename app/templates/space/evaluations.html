@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, empty with context %}
+{% block title %}Évaluations{% endblock %}
+{% block content %}
+{{ head("Évaluations") }}
+{% if family | length > 1 %}<div class="tabs"><a class="{{ 'on' if not request.args.learner }}" href="{{ url_for('space.evaluations') }}">Tous</a>{% for lr in family %}<a class="{{ 'on' if request.args.learner == lr.id }}" href="{{ url_for('space.evaluations', learner=lr.id) }}">{{ lr.first_name }}</a>{% endfor %}</div>{% endif %}
+<div class="card">{% for a in rows %}<div class="list-item"><span class="subj"><span class="ic">{{ a.assessment.subject | subject_icon }}</span></span>
+  <span class="grow"><strong>{{ a.assessment.title }}</strong><div class="small muted">{{ a.assessment.subject | subject }}{% if a.due_at %} · à rendre avant le {{ a.due_at | dt('%d/%m %H:%M') }}{% endif %}{% if a.assessment.time_limit_min %} · {{ a.assessment.time_limit_min }} min{% endif %}</div></span>
+  {{ status('assignment', a.status) }}
+  {% if a.status in ('assigned', 'in_progress') %}<form method="post" action="{{ url_for('space.start_evaluation', assignment_id=a.id) }}">{{ csrf() }}<button class="btn sm">{{ 'Continuer' if a.status == 'in_progress' else 'Commencer' }}</button></form>{% endif %}</div>
+{% else %}{{ empty('📝', "Aucune évaluation pour le moment.") }}{% endfor %}</div>
+{% endblock %}

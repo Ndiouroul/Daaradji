@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf with context %}
+{% block title %}Assistant pédagogique{% endblock %}
+{% block content %}
+{{ head("🤖 Assistant pédagogique", "Explications, méthode et orientation vers le programme, des ressources et des enseignants.") }}
+<div class="split"><div>
+  <div class="chat" id="chat">
+    {% if not msgs %}<div class="msg them">Bonjour ! Pose-moi une question sur une notion, un exercice ou la préparation d'un examen. Je ne fais pas tes devoirs à ta place, mais je t'aide à comprendre. 🙂</div>{% endif %}
+    {% for m in msgs %}<div class="msg {{ 'me' if m.role == 'user' else 'them' }}">{{ m.content }}
+      {% if m.results %}{% for c in m.results.get('chapters', []) %}<div class="small">📘 {{ c.title }}</div>{% endfor %}
+        {% for r in m.results.get('resources', []) %}<div class="small">📄 <a href="{{ r.url }}">{{ r.title }}</a></div>{% endfor %}
+        {% for t in m.results.get('tutors', []) %}<div class="small">👩‍🏫 <a href="{{ t.url }}">{{ t.name }}</a></div>{% endfor %}{% endif %}
+      <div class="t">{{ m.created_at | dt('%H:%M') }}{% if m.engine == 'ygpu' %} · IA{% endif %}</div></div>{% endfor %}
+  </div>
+  <form method="post" class="composer" action="{{ url_for('space.ai', conv_id=conv.id) if conv else url_for('space.ai') }}">{{ csrf() }}
+    {% if not conv and family | length > 1 %}<select name="learner_id">{% for lr in family %}<option value="{{ lr.id }}">{{ lr.first_name }}</option>{% endfor %}</select>{% endif %}
+    <textarea name="content" required maxlength="2000" placeholder="Ta question…"></textarea><button class="btn">Envoyer</button></form>
+  <p class="hint mt">{{ disclaimer }} Aucune donnée personnelle n'est transmise au modèle.</p>
+  {% if not msgs %}<div class="mt">{% for s in suggestions %}<form method="post" class="inline" action="{{ url_for('space.ai') }}">{{ csrf() }}<input type="hidden" name="content" value="{{ s }}"><button class="chip">{{ s }}</button></form>{% endfor %}</div>{% endif %}
+</div><aside><div class="card"><div class="row between"><h3>Conversations</h3><form method="post" action="{{ url_for('space.ai') }}">{{ csrf() }}<button class="btn sm light" name="action" value="new">Nouvelle</button></form></div>
+  {% for c in convs %}<a class="list-item {{ 'on' if conv and c.id == conv.id }}" href="{{ url_for('space.ai', conv_id=c.id) }}"><span class="grow small">{{ c.title | truncate(50) }}</span><span class="small muted">{{ c.updated_at | dt('%d/%m') }}</span></a>{% else %}<p class="small muted">Aucune.</p>{% endfor %}</div></aside></div>
+{% endblock %}

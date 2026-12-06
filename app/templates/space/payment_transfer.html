@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Virement{% endblock %}
+{% block content %}
+<div class="card narrow"><h2>Paiement par virement</h2>
+  <dl class="kv mt"><dt>Montant</dt><dd>{{ p.amount | fcfa }}</dd><dt>Banque</dt><dd>{{ bank or '—' }}</dd><dt>IBAN</dt><dd class="mono">{{ iban or 'communiqué par le support' }}</dd><dt>Libellé obligatoire</dt><dd class="mono">{{ p.reference }}</dd></dl>
+  <p class="small muted mt">Le paiement est confirmé par notre équipe financière à réception des fonds (jamais automatiquement).</p>
+  {% if p.status == 'pending' %}<form method="post" class="mt">{{ csrf() }}<label>Référence de votre virement</label><input name="bank_reference" required maxlength="80"><button class="btn block">J'ai effectué le virement</button></form>{% endif %}
+  <p class="mt">{{ status('payment', p.status) }}</p></div>
+{% endblock %}

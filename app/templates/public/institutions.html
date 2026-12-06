@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, empty with context %}
+{% block title %}Établissements{% endblock %}
+{% block content %}
+{{ head("Établissements et centres de formation") }}
+<form class="card row wrap" method="get">
+  <select name="kind"><option value="">Tous</option><option value="institution" {{ 'selected' if kind == 'institution' }}>Établissements scolaires</option><option value="training_center" {{ 'selected' if kind == 'training_center' }}>Centres de formation</option></select>
+  <select name="region"><option value="">Toutes les régions</option>{% for r in regions %}<option {{ 'selected' if request.args.region == r }}>{{ r }}</option>{% endfor %}</select>
+  <button class="btn sm">Filtrer</button></form>
+<div class="grid g2">{% for i in rows %}
+  <a class="card link" href="{{ url_for('public.institution', slug=i.slug) }}"><div class="row">{% if (i.public or {}).logo_key %}<img class="avatar" src="{{ i.public.logo_key | media }}" alt="">{% else %}<span class="avatar">🏫</span>{% endif %}
+    <div><strong>{{ i.name }}</strong><div class="small muted">{{ 'Centre de formation' if i.kind == 'training_center' else 'Établissement scolaire' }} · 📍 {{ i.commune }}, {{ i.region }}</div></div></div></a>
+{% else %}<div>{{ empty('🏫', "Aucun établissement publié.") }}</div>{% endfor %}</div>
+{% endblock %}

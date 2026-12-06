@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf with context %}
+{% block title %}Contact{% endblock %}
+{% block content %}
+{{ head("Nous contacter") }}
+{% if sent %}<div class="card"><p>✅ Merci, votre message a bien été reçu. Nous vous répondrons par email.</p></div>
+{% else %}<form class="card" method="post">{{ csrf() }}<div class="fields">
+  <div><label>Nom</label><input name="name" required maxlength="120"></div><div><label>Email</label><input type="email" name="email" required maxlength="160"></div>
+  <div class="full"><label>Objet</label><input name="subject" maxlength="160"></div>
+  <div class="full"><label>Message</label><textarea name="body" required maxlength="4000"></textarea></div></div>
+  <button class="btn">Envoyer</button></form>{% endif %}
+{% endblock %}

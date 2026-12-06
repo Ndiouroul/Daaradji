@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Administration{% endblock %}
+{% block content %}
+<div class="hero admin"><h2>Administration</h2><p>DARRAJII-XAMXAM — 30 derniers jours</p></div>
+{% include "admin/_nav.html" %}
+<div class="grid g4">
+  <div class="stat bg-primary"><b>{{ s.users }}</b>comptes actifs (+{{ s.new_users }})</div>
+  <div class="stat bg-success"><b>{{ s.tutors_verified }}</b>enseignants vérifiés</div>
+  <div class="stat bg-secondary"><b>{{ s.learners }}</b>apprenants ({{ s.minors }} mineurs)</div>
+  <div class="stat bg-high"><b>{{ s.collected | fcfa }}</b>encaissé</div></div>
+<div class="grid g4 mt">
+  <a class="stat" href="{{ url_for('admin.verifications') }}"><b>{{ to_verify }}</b>profils à vérifier</a>
+  <a class="stat" href="{{ url_for('admin.validations') }}"><b>{{ s.validations_waiting }}</b>validations en attente{% if late %} · <span class="warn">{{ late }} en retard</span>{% endif %}</a>
+  <a class="stat" href="{{ url_for('admin.moderation', tab='disputes') }}"><b>{{ disputes }}</b>litiges</a>
+  <a class="stat" href="{{ url_for('admin.moderation') }}"><b>{{ s.reports_open }}</b>signalements · {{ s.incidents_open }} incidents</a>
+  <a class="stat" href="{{ url_for('admin.finance', tab='refunds') }}"><b>{{ refunds }}</b>remboursements demandés</a>
+  <a class="stat" href="{{ url_for('admin.finance', tab='payouts') }}"><b>{{ payouts }}</b>retraits à traiter</a>
+  <a class="stat" href="{{ url_for('admin.contacts') }}"><b>{{ contacts }}</b>messages de contact</a>
+  <div class="stat"><b>{{ s.enrollments_active }}</b>inscriptions actives · {{ s.requests_open }} demandes</div></div>
+<div class="grid g3 mt">
+  <div class="card"><h3>Paiements par moyen</h3>{% for m, v in s.payments.items() %}<div class="rev"><span>{{ m }} ({{ v.count }})</span><strong>{{ v.amount | fcfa }}</strong></div>{% else %}<p class="small muted">Aucun paiement.</p>{% endfor %}</div>
+  <div class="card"><h3>Par formule</h3>{% for code, v in s.revenue_by_formula.items() %}<div class="rev"><span>{{ code | formula }}</span><span>{{ v | fcfa }} <span class="small muted">· commission {{ s.commission_by_formula.get(code, 0) | fcfa }}</span></span></div>{% else %}<p class="small muted">Aucune séance réalisée.</p>{% endfor %}
+    <p class="small muted mt">{{ s.lessons_done }} séances réalisées · {{ s.lessons_disputed }} contestées</p></div>
+  <div class="card"><h3>Recherches fréquentes</h3>{% for terms, n in top %}<div class="rev small"><span>{{ terms }}</span><span>{{ n }}</span></div>{% else %}<p class="small muted">—</p>{% endfor %}
+    {% if has_any('admin') %}<p class="mt"><a class="btn sm light" href="{{ url_for('admin.export', kind='enseignants') }}">⬇ Enseignants (CSV)</a> <a class="btn sm light" href="{{ url_for('admin.export', kind='besoins') }}">⬇ Besoins (CSV)</a></p>{% endif %}</div>
+</div>
+{% endblock %}

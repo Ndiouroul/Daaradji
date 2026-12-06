@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf with context %}
+{% from "partials/accounting.html" import overview, journal_table, period_form with context %}
+{% block title %}Comptabilité{% endblock %}
+{% block content %}
+{{ head("Comptabilité", "Partie double, journal chaîné — votre activité et vos établissements") }}
+{% if data.error is defined and data.error %}<div class="alert error">{{ data.error }}</div>{% else %}
+{% call period_form(data, params) %}<select name="scope_id"><option value="">Tous les périmètres</option>{% for sid, name in scopes %}<option value="{{ sid }}" {{ 'selected' if params.scope_id == sid }}>{{ name }}</option>{% endfor %}</select>{% endcall %}
+{{ overview(data) }}{% endif %}
+<div class="grid g2">
+  <form class="card" method="post">{{ csrf() }}<input type="hidden" name="idem" value="{{ idem }}"><h3>Enregistrer une opération</h3>
+    <div class="fields"><div><label>Nature</label><select name="kind">{% for k, v in KINDS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div><label>Catégorie</label><select name="category"><option value="">—</option>{% for k, cats in CATEGORIES.items() %}<optgroup label="{{ KINDS[k] }}">{% for c, lbl in cats.items() %}<option value="{{ c }}">{{ lbl }}</option>{% endfor %}</optgroup>{% endfor %}</select></div></div>
+    <label>Libellé</label><input name="label" required maxlength="160">
+    <div class="fields"><div><label>Montant (FCFA)</label><input name="amount" inputmode="numeric" required></div><div><label>Règlement</label><select name="method">{% for k, v in METHODS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div><label>Périmètre</label><select name="scope_id">{% for sid, name in scopes %}<option value="{{ sid }}" {{ 'selected' if params.scope_id == sid }}>{{ name }}</option>{% endfor %}</select></div></div>
+    <button class="btn sm">Enregistrer et comptabiliser</button><p class="hint">Les cours réalisés sur la plateforme et les retraits sont comptabilisés automatiquement. Une erreur se corrige par contre-passation : aucune écriture n'est supprimée.</p></form>
+  <div class="card table-wrap"><h3>Opérations récentes</h3><table class="table"><tbody>{% for e in entries[:30] %}<tr><td class="small nowrap">{{ e.created_at | dt('%d/%m') }}</td><td>{{ e.label }}<div class="small muted">{{ KINDS.get(e.kind, e.kind) }} · {{ METHODS.get(e.method, e.method) }}</div></td><td class="nowrap">{{ e.amount | fcfa }}</td></tr>{% else %}<tr><td class="muted">Aucune opération.</td></tr>{% endfor %}</tbody></table></div></div>
+{% if journal and journal.entries is defined %}{{ journal_table(journal.entries, dict(scopes)) }}{% endif %}
+{% endblock %}

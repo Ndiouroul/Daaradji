@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import empty with context %}
+{% block title %}{{ ins.name }}{% endblock %}
+{% block content %}
+<div class="hero ins"><h2>{{ ins.name }}</h2><p>{{ 'Centre de formation' if ins.kind == 'training_center' else 'Établissement scolaire' }} · {{ ins.commune or ins.region }} · {{ status('institution', ins.status) }}</p>
+  <div class="row wrap mt"><a class="btn light sm" href="{{ url_for('institution.offerings') }}">📚 Programmes</a><a class="btn light sm" href="{{ url_for('institution.enrollments') }}">🧾 Inscriptions</a>
+    {% if role in ('admin', 'coordinator') %}<a class="btn light sm" href="{{ url_for('institution.jobs') }}">🧑‍🏫 Recrutement</a>{% endif %}<a class="btn light sm" href="{{ url_for('institution.announcements') }}">📣 Annonces</a>
+    {% if ins.status == 'active' %}<a class="btn light sm" href="{{ url_for('public.institution', slug=ins.slug) }}">👁 Page publique</a>{% endif %}</div></div>
+{% if ins.status == 'draft' %}<div class="alert warning">Votre fiche n'est pas encore publiée : complétez-la puis envoyez-la en vérification. <a href="{{ url_for('institution.edit') }}">Compléter la fiche</a></div>{% endif %}
+<div class="grid g4">
+  <div class="stat bg-primary"><b>{{ offerings | length }}</b>programme{{ 's' if offerings | length > 1 }}</div>
+  <div class="stat bg-success"><b>{{ overview.enrollments.get('active', 0) }}</b>inscriptions actives</div>
+  <div class="stat bg-secondary"><b>{{ overview.revenue | fcfa }}</b>revenus (30 j)</div>
+  <div class="stat bg-high"><b>{{ members | length }}</b>membre{{ 's' if members | length > 1 }} de l'équipe</div></div>
+<div class="split mt"><div>
+  <div class="section">Programmes <a href="{{ url_for('institution.offerings') }}">Gérer →</a></div>
+  <div class="card">{% for o in offerings[:8] %}<a class="list-item" href="{{ url_for('public.offering', offering_id=o.id) }}"><span class="grow"><strong>{{ o.title }}</strong><div class="small muted">{{ o.subject | subject if o.subject else '' }} {{ o.class_code | cls if o.class_code else '' }} · {{ o.price | fcfa }}</div></span>{{ status('offering', o.status) }}</a>{% else %}{{ empty('📚', "Aucun programme.", url_for('institution.offerings'), "Créer un programme") }}{% endfor %}</div>
+</div><aside>
+  {% if applications and role in ('admin', 'coordinator') %}<div class="card"><h3>Candidatures</h3>{% for a in applications[:5] %}<div class="rev"><span>{{ a.tutor.display_name }} <span class="small muted">· {{ a.job.title }}</span></span>{{ status('application', a.status) }}</div>{% endfor %}<a class="small" href="{{ url_for('institution.jobs') }}">Tout voir</a></div>{% endif %}
+  <div class="card">{% if role == 'admin' %}<a class="list-item" href="{{ url_for('institution.edit') }}">🏫 Fiche de l'établissement</a><a class="list-item" href="{{ url_for('institution.staff') }}">👥 Personnel et rôles</a>{% endif %}
+    <a class="list-item" href="{{ url_for('institution.resources_list') }}">📄 Ressources</a>{% if role in ('admin', 'finance') %}<a class="list-item" href="{{ url_for('finance.accounting') }}">📒 Comptabilité</a>{% endif %}</div>
+  <div class="card small muted">Votre rôle : <strong>{{ ROLES.get(role, role) }}</strong></div>
+</aside></div>
+{% endblock %}

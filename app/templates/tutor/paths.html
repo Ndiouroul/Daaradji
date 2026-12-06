@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, empty with context %}
+{% block title %}Parcours{% endblock %}
+{% block content %}
+{{ head("Parcours pédagogiques", back=url_for('tutor.home')) }}
+<div class="split"><div class="card">{% for p in rows %}<a class="list-item" href="{{ url_for('tutor.path', path_id=p.id) }}"><span class="grow"><strong>{{ p.title }}</strong><div class="small muted">{{ p.general_objective | truncate(90) }} · v{{ p.version }}</div></span>{{ status('path', p.status) }}</a>{% else %}{{ empty('🧭', "Aucun parcours.") }}{% endfor %}</div>
+<aside><form class="card" method="post">{{ csrf() }}<h3>Nouveau parcours</h3>
+  <select name="learner_id" required>{% for lr in learners %}<option value="{{ lr.id }}">{{ lr.public_name }} ({{ lr.class_code | cls }})</option>{% else %}<option value="">Aucun apprenant</option>{% endfor %}</select>
+  <input name="title" required maxlength="160" placeholder="Titre"><textarea name="general_objective" maxlength="2000" placeholder="Objectif général"></textarea>
+  <input name="frequency" maxlength="80" placeholder="Rythme (ex. 3 séances / semaine)"><input type="number" name="estimated_weeks" min="0" max="104" placeholder="Durée estimée (semaines)"><button class="btn sm">Créer</button></form></aside></div>
+{% endblock %}

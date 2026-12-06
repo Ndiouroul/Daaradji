@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head with context %}
+{% block title %}Tarifs{% endblock %}
+{% block content %}
+{{ head("Formules et tarifs", "Prix par séance, payés d'avance par semaine ; l'enseignant est rémunéré après chaque séance réalisée.") }}
+<div class="grid g3">
+{% for f in formulas %}
+  <div class="card"><h3>{{ f.icon }} {{ f.label }}</h3>
+    <p class="formula"><span class="price">{{ f.price | fcfa }}</span> <span class="muted small">/ séance</span></p>
+    <div class="rev"><span>Durée</span><strong>{{ f.minutes }} min</strong></div>
+    <div class="rev"><span>Rythme</span><strong>{{ f.per_week }} séance{{ 's' if f.per_week > 1 }} / semaine</strong></div>
+    {% if f.max_learners %}<div class="rev"><span>Effectif</span><strong>{{ f.max_learners }} élèves max</strong></div>{% endif %}
+    <div class="rev"><span>Par semaine</span><strong>{{ (f.price * f.per_week) | fcfa }}</strong></div>
+    <div class="rev"><span>Par mois (4 semaines)</span><strong>{{ (f.price * f.per_week * 4) | fcfa }}</strong></div>
+    {% if f.note %}<p class="small muted mt">{{ f.note }}</p>{% endif %}
+  </div>
+{% endfor %}
+</div>
+<div class="card"><h3>Durées d'abonnement</h3><p>{% for w in cfg_weeks %}<span class="chip">{{ w }} semaines</span>{% endfor %}</p>
+  <p class="small muted">Annulation gratuite jusqu'à 24 h avant une séance (elle est reportée en fin d'abonnement). Les séances payées non réalisées sont remboursables. Pour les cours en personne, les frais de déplacement éventuels sont précisés par l'enseignant sur son profil.</p></div>
+<div class="card"><h3>Abonnements enseignants et établissements</h3>
+  <div class="table-wrap"><table class="tarif"><thead><tr><th>Abonnement</th><th>Pour</th><th>Prix mensuel</th><th>Groupes</th><th></th></tr></thead><tbody>
+  {% for p in plans %}<tr><td><strong>{{ p.name }}</strong>{% if p.featured %} <span class="badge primary">Mise en avant</span>{% endif %}</td><td>{{ 'Enseignants' if p.audience == 'tutor' else 'Établissements' }}</td>
+    <td>{{ p.price_month | fcfa if p.price_month else 'Gratuit' }}</td><td>{{ p.max_groups or 'Illimités' }}</td><td class="small muted">{{ p.description }}</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

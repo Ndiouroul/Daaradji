@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Vérifiez vos emails{% endblock %}
+{% block content %}<div class="card narrow tc"><p class="e">📧</p><h2>Vérifiez votre boîte de réception</h2>
+<p class="mt">{% if signup %}Si l'adresse est valide, un lien de vérification vient d'être envoyé. Cliquez dessus pour activer votre compte.{% else %}Si un compte correspond, un lien vient d'être envoyé.{% endif %}</p>
+<p class="small muted mt">Pensez à regarder dans les courriers indésirables. Le lien est à usage unique.</p></div>{% endblock %}

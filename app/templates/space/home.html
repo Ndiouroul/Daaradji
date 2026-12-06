@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import lesson_row, enrollment_row, tutor_card, empty with context %}
+{% block title %}Mon espace{% endblock %}
+{% block content %}
+{% set u = current_user %}
+<div class="hero"><h2>Bonjour {{ u.first_name or u.pseudo }} 👋</h2>
+  <p>{% if own %}{{ own.class_code | cls }}{% if own.needs %} · besoin prioritaire : {{ own.needs[0] | subject }}{% endif %}{% else %}{{ family | length }} enfant{{ 's' if family | length > 1 }} suivi{{ 's' if family | length > 1 }}{% endif %}</p>
+  <div class="row wrap mt"><a class="btn light sm" href="{{ url_for('public.tutors') }}">🔎 Trouver un enseignant</a><a class="btn light sm" href="{{ url_for('space.ai') }}">🤖 Assistant</a>
+    {% if u.role == 'parent' %}<a class="btn light sm" href="{{ url_for('space.children') }}">➕ Ajouter un enfant</a>{% endif %}</div></div>
+{% if pending_consent %}<div class="alert warning">Ton responsable légal doit accepter ton inscription avant toute réservation. <a href="{{ url_for('auth.profile') }}">Renvoyer l'invitation</a></div>{% endif %}
+{% if u.role == 'parent' and not family %}{{ empty('👨‍👩‍👧', "Ajoutez votre premier enfant pour trouver l'enseignant adapté.", url_for('space.children'), "Ajouter un enfant") }}{% endif %}
+
+<div class="grid2">
+  <div class="stat bg-primary"><b>{{ upcoming | length }}</b>séance{{ 's' if upcoming | length > 1 }} à venir</div>
+  <div class="stat bg-secondary"><b>{{ todo | length }}</b>évaluation{{ 's' if todo | length > 1 }} à faire</div>
+</div>
+
+{% set awaiting = enrollments | selectattr('status', 'equalto', 'awaiting_payment') | list %}
+{% if awaiting %}<div class="section">À payer</div><div class="card">{% for e in awaiting %}
+  <div class="list-item"><span class="grow"><strong>{{ e.subject | subject }}</strong> · {{ e.formula_code | formula }}<div class="small muted">Place réservée jusqu'au {{ e.hold_until | dt }}</div></span><a class="btn sm" href="{{ url_for('space.pay', enrollment_id=e.id) }}">Payer</a></div>{% endfor %}</div>{% endif %}
+
+<div class="split"><div>
+  <div class="section">Prochaines séances <a href="{{ url_for('space.enrollments') }}">Calendrier →</a></div>
+  <div class="card">{% for les in upcoming %}{{ lesson_row(les, url_for('space.lesson', lesson_id=les.id)) }}{% else %}{{ empty('📅', "Aucune séance prévue.") }}{% endfor %}</div>
+  <div class="section">Mes cours</div>
+  <div class="card">{% for e in enrollments[:8] %}{{ enrollment_row(e, url_for('space.enrollment', enrollment_id=e.id)) }}{% else %}{{ empty('📚', "Pas encore de cours.", url_for('public.tutors'), "Trouver un enseignant") }}{% endfor %}</div>
+  {% if suggestions %}<div class="section">Enseignants recommandés pour {{ learner.first_name }}</div>
+  <div class="grid g2">{% for c in suggestions %}{{ tutor_card(c, learner) }}{% endfor %}</div>{% endif %}
+</div><aside>
+  {% if todo %}<div class="section">Évaluations à faire</div><div class="card">{% for a in todo %}<div class="list-item"><span class="grow"><strong>{{ a.assessment.title }}</strong><div class="small muted">{{ a.assessment.subject | subject }}{% if a.due_at %} · avant le {{ a.due_at | dt('%d/%m') }}{% endif %}</div></span>
+    <form method="post" action="{{ url_for('space.start_evaluation', assignment_id=a.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm">Commencer</button></form></div>{% endfor %}</div>{% endif %}
+  {% if family %}<div class="section">{{ 'Mes enfants' if u.role == 'parent' else 'Mon profil scolaire' }}</div>
+  <div class="card">{% for lr in family %}<a class="list-item" href="{{ url_for('space.learner', learner_id=lr.id) }}"><span class="avatar bg-{{ lr.cycle }}">{{ lr.first_name | initials }}</span><span class="grow"><strong>{{ lr.first_name }}</strong><div class="small muted">{{ lr.class_code | cls }}{% for n in (lr.needs or [])[:3] %} · {{ n | subject }}{% endfor %}</div></span><span class="small">📈</span></a>{% endfor %}</div>{% endif %}
+  {% if groups %}<div class="section">Groupes ouverts <a href="{{ url_for('public.groups') }}">Tous →</a></div>
+  <div class="card">{% for grp in groups %}<a class="list-item" href="{{ url_for('public.tutor', tutor_id=grp.tutor_id) }}"><span class="grow"><strong>{{ grp.name }}</strong><div class="small muted">{{ grp.subject | subject }} · {{ grp.class_code | cls }} · {{ grp.days | days }} {{ grp.time }}</div></span></a>{% endfor %}</div>{% endif %}
+  <div class="card"><a class="list-item" href="{{ url_for('space.payments_list') }}">💳 Mes paiements</a><a class="list-item" href="{{ url_for('space.evaluations') }}">📝 Évaluations</a>
+    <a class="list-item" href="{{ url_for('space.favorites') }}">⭐ Favoris</a><a class="list-item" href="{{ url_for('space.announcements') }}">📣 Annonces</a><a class="list-item" href="{{ url_for('space.invitations') }}">✉️ Invitations</a></div>
+</aside></div>
+{% endblock %}

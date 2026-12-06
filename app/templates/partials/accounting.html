@@ -1,0 +1,24 @@
+{% macro period_form(data, params) %}
+<form class="card row wrap" method="get"><label class="small">Du <input type="date" name="start" value="{{ data.period.start if data.period is defined else '' }}"></label>
+  <label class="small">au <input type="date" name="end" value="{{ data.period.end if data.period is defined else '' }}"></label>{% if caller %}{{ caller() }}{% endif %}<button class="btn sm">Afficher</button></form>
+{% endmacro %}
+{% macro overview(data, platform=False) %}
+<div class="grid g4">
+  <div class="stat bg-primary"><b>{{ data.revenue | fcfa }}</b>produits{% if platform %} · commissions {{ data.commissions | fcfa }} · abonnements {{ data.subscriptions | fcfa }}{% else %} · cours {{ data.teaching | fcfa }}{% endif %}</div>
+  <div class="stat bg-high"><b>{{ data.direct_costs | fcfa }}</b>achats{% if not platform %} (fournitures {{ data.purchases | fcfa }}){% endif %}</div>
+  <div class="stat bg-secondary"><b>{{ data.expenses | fcfa }}</b>charges{% if platform %} (frais opérateurs {{ data.provider_fees | fcfa }}){% endif %}</div>
+  <div class="stat bg-success"><b>{{ data.net_result | fcfa }}</b>résultat</div></div>
+<div class="grid g3 mt">
+  <div class="card"><h3>Trésorerie</h3><dl class="kv">{% for code, v in data.treasury.items() if v[1] != '0' %}<dt>{{ v[0] }}</dt><dd>{{ v[1] | fcfa }}</dd>{% endfor %}<dt><strong>Total</strong></dt><dd><strong>{{ data.treasury_total | fcfa }}</strong></dd></dl></div>
+  <div class="card"><h3>Créances</h3><dl class="kv">{% if platform %}<dt>Dû par les opérateurs / à recevoir</dt><dd>{{ data.due_from_platform | fcfa }}</dd>{% else %}<dt>Rémunérations à recevoir de la plateforme</dt><dd>{{ data.due_from_platform | fcfa }}</dd>{% endif %}<dt>Clients</dt><dd>{{ data.customer_balance | fcfa }}</dd></dl></div>
+  <div class="card"><h3>Dettes</h3><dl class="kv">{% if platform %}<dt>Avances des familles (séances payées non réalisées)</dt><dd>{{ data.advances | fcfa }}</dd><dt>Dû aux enseignants</dt><dd>{{ data.due_to_tutors | fcfa }}</dd>{% endif %}<dt>Fournisseurs</dt><dd>{{ data.supplier_balance | fcfa }}</dd></dl></div></div>
+{% set mx = (data.days | map(attribute=1) | map('float') | max) if data.days else 0 %}
+<div class="card"><h3>Produits par jour</h3><div class="spark">{% for d, v in data.days %}<i class="h-{{ (((v | float) / mx * 100) / 5) | round | int * 5 if mx > 0 else 0 }}" title="{{ d }} : {{ v | fcfa }}"></i>{% endfor %}</div></div>
+{% endmacro %}
+{% macro journal_table(entries, names=None) %}
+<div class="card table-wrap"><h3>Journal (chaîné SHA-256)</h3><table class="table"><thead><tr><th>#</th><th>Date</th><th>Opération</th>{% if names %}<th>Périmètre</th>{% endif %}<th>Écritures</th><th>Montant</th></tr></thead><tbody>
+  {% for e in entries %}<tr><td class="mono">{{ e.seq }}</td><td class="nowrap">{{ e.occurred_at | dt }}</td><td>{{ e.label }}{% if e.reverses %} <span class="badge warning">contre-passe #{{ e.reverses }}</span>{% endif %}{% if e.justification %}<div class="small muted">{{ e.justification }}</div>{% endif %}</td>
+    {% if names %}<td class="small">{{ names.get(e.dims.scope_id, e.dims.scope_id) }}</td>{% endif %}
+    <td class="small">{% for l in e.lines %}<div>{{ l.account }} {{ l.label }} : {% if l.debit != '0' %}D {{ l.debit | fcfa }}{% else %}C {{ l.credit | fcfa }}{% endif %}</div>{% endfor %}</td><td class="nowrap"><strong>{{ e.amount | fcfa }}</strong></td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Aucune écriture.</td></tr>{% endfor %}</tbody></table></div>
+{% endmacro %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, days_picker, empty with context %}
+{% block title %}Programmes{% endblock %}
+{% block content %}
+{{ head("Programmes et formations", back=url_for('institution.home')) }}
+<div class="split"><div>{% for o in rows %}<div class="card"><div class="row between"><strong>{{ o.title }}</strong>{{ status('offering', o.status) }}</div>
+  <div class="small muted">{{ KINDS.get(o.kind, o.kind) }} · {{ o.subject | subject if o.subject else '' }} {{ o.class_code | cls if o.class_code else '' }} · {{ o.days | days }} {{ o.time }} · {{ o.price | fcfa }} · {{ enrolled(o) }}/{{ o.capacity }} inscrits{% if o.certification %} · 🎓 certifiante{% endif %}</div>
+  {% if role in ('admin', 'coordinator') %}<div class="row mt"><a class="btn sm light" href="{{ url_for('institution.offerings', modifier=o.id) }}">Modifier</a>
+    <form method="post">{{ csrf() }}<input type="hidden" name="offering_id" value="{{ o.id }}">{% if o.status != 'published' %}<button class="btn sm" name="action" value="publish">Publier</button>{% else %}<button class="btn sm ghost" name="action" value="close">Clore</button>{% endif %}</form></div>{% endif %}</div>
+{% else %}<div class="card">{{ empty('📚', "Aucun programme.") }}</div>{% endfor %}</div>
+{% if role in ('admin', 'coordinator') %}<aside><form class="card" method="post">{{ csrf() }}{% if edit %}<input type="hidden" name="offering_id" value="{{ edit.id }}">{% endif %}<h3>{{ 'Modifier' if edit else 'Nouveau programme' }}</h3>
+  <input name="title" required maxlength="160" placeholder="Titre" value="{{ edit.title if edit else '' }}"><textarea name="description" maxlength="5000" placeholder="Description">{{ edit.description if edit else '' }}</textarea>
+  <select name="kind">{% for k, l in KINDS.items() %}<option value="{{ k }}" {{ 'selected' if edit and edit.kind == k }}>{{ l }}</option>{% endfor %}</select>
+  <select name="subject"><option value="">Matière</option>{% for s in subjects %}<option value="{{ s.code }}" {{ 'selected' if edit and edit.subject == s.code }}>{{ s.name }}</option>{% endfor %}</select>
+  <select name="class_code"><option value="">Classe</option>{% for code, c in cycles.items() %}<optgroup label="{{ c[0] }}">{% for k, short, label, exam in c[2] %}<option value="{{ k }}" {{ 'selected' if edit and edit.class_code == k }}>{{ label }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+  <div class="fields"><div><label>Début</label><input type="date" name="start_date" value="{{ edit.start_date.isoformat() if edit and edit.start_date else '' }}"></div><div><label>Fin</label><input type="date" name="end_date" value="{{ edit.end_date.isoformat() if edit and edit.end_date else '' }}"></div></div>
+  <label>Jours</label>{{ days_picker(DAYS, edit.days if edit else []) }}
+  <div class="fields"><div><label>Heure</label><input type="time" name="time" value="{{ edit.time if edit else '15:00' }}"></div><div><label>Durée (min)</label><input type="number" name="minutes" min="30" max="480" value="{{ edit.minutes if edit else 120 }}"></div></div>
+  <div class="fields"><div><label>Places</label><input type="number" name="capacity" min="1" max="500" value="{{ edit.capacity if edit else 20 }}"></div><div><label>Prix total (F)</label><input type="number" name="price" min="0" step="1" value="{{ edit.price | int if edit else '' }}"></div></div>
+  <div class="seg"><label><input type="radio" name="mode" value="inperson" {{ 'checked' if not edit or edit.mode == 'inperson' }}><span>📍 Présentiel</span></label><label><input type="radio" name="mode" value="online" {{ 'checked' if edit and edit.mode == 'online' }}><span>💻 En ligne</span></label></div>
+  <input name="place" maxlength="160" placeholder="Lieu" value="{{ edit.place if edit else '' }}">
+  <select name="tutor_id"><option value="">Enseignant responsable</option>{% for t in teachers %}<option value="{{ t.id }}" {{ 'selected' if edit and edit.tutor_id == t.id }}>{{ t.display_name }}</option>{% endfor %}</select>
+  <label class="check"><input type="checkbox" name="certification" value="1" {{ 'checked' if edit and edit.certification }}> <span>Formation certifiante</span></label><button class="btn block">Enregistrer</button></form></aside>{% endif %}</div>
+{% endblock %}

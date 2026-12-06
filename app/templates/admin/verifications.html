@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Vérifications{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="split"><div class="card"><h3>Profils à vérifier ({{ rows | length }})</h3>
+  {% for p in rows %}{% set u = users.get(p.user_id) %}<a class="list-item {{ 'on' if detail and detail.user.id == p.user_id }}" href="{{ url_for('admin.verifications', u=p.user_id) }}"><span class="grow"><strong>{{ u.display_name if u else p.user_id }}</strong><div class="small muted">{% for s in p.subjects or [] %}{{ s | subject }}{{ ', ' if not loop.last }}{% endfor %} · {{ p.commune }}</div></span>{{ status('profile', p.verification_status) }}<span class="small muted">{{ p.updated_at | dt('%d/%m') }}</span></a>
+  {% else %}<p class="muted small">Rien à vérifier.</p>{% endfor %}</div>
+<aside>{% if detail %}{% set u = detail.user %}{% set p = detail.p %}
+  <div class="card"><h3>{{ u.display_name }}</h3><dl class="kv"><dt>Email</dt><dd>{{ u.email }}</dd><dt>Téléphone</dt><dd>{{ u.phone | phone }}</dd><dt>Localité</dt><dd>{{ p.commune }}, {{ p.region }}</dd>
+    <dt>Matières</dt><dd>{% for s in p.subjects or [] %}{{ s | subject }}{{ ', ' if not loop.last }}{% endfor %}</dd><dt>Cycles</dt><dd>{% for c in p.cycles or [] %}{{ c | cycle }}{{ ', ' if not loop.last }}{% endfor %}</dd></dl>
+    <p class="small mt">{{ p.bio | nl2br }}</p>
+    {% if detail.validation %}<p class="small">Analyse automatique : {{ status('validation', detail.validation.status) }} <a href="{{ url_for('admin.validation_detail', req_id=detail.validation.id) }}">détail</a></p>{% endif %}</div>
+  <div class="card"><h3>Justificatifs (privés)</h3>{% for d in detail.docs %}<div class="rev"><span>{{ d.kind }} — {% if d.file_key %}<a href="{{ d.file_key | media }}" target="_blank" rel="noopener">{{ d.original_name }}</a>{% else %}<em>purgé</em>{% endif %}</span>{{ status('doc', d.status) }}</div>{% else %}<p class="small warn">Aucun justificatif.</p>{% endfor %}
+    {% for q in detail.quals %}<div class="small">🎓 {{ q.title }} — {{ q.institution }} {{ q.year or '' }}</div>{% endfor %}{% for e in detail.exps %}<div class="small">💼 {{ e.title }} — {{ e.organization }}</div>{% endfor %}</div>
+  <form class="card" method="post">{{ csrf() }}<input type="hidden" name="user_id" value="{{ u.id }}"><h3>Décision</h3><textarea name="note" maxlength="255" placeholder="Motif (obligatoire si refus ou suspension)"></textarea>
+    <div class="row wrap"><button class="btn success sm" name="decision" value="approved">Approuver</button><button class="btn danger sm" name="decision" value="rejected">Refuser</button><button class="btn light sm" name="decision" value="suspended">Suspendre</button></div></form>
+{% else %}<div class="card"><p class="muted small">Sélectionnez un profil.</p></div>{% endif %}</aside></div>
+{% endblock %}

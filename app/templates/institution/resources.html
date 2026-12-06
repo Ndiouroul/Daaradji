@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, empty with context %}
+{% block title %}Ressources{% endblock %}
+{% block content %}
+{{ head("Ressources pédagogiques", back=url_for('institution.home')) }}
+<div class="split"><div class="card">{% for r in rows %}<div class="list-item"><span class="grow"><a href="{{ url_for('public.resource', resource_id=r.id) }}"><strong>{{ r.title }}</strong></a><div class="small muted">{{ kinds.get(r.kind, r.kind) }} · {{ visibility.get(r.visibility, r.visibility) }} · {{ r.downloads }} téléchargement(s)</div></span>
+  <form method="post">{{ csrf() }}<input type="hidden" name="resource_id" value="{{ r.id }}"><button class="btn sm ghost" name="action" value="{{ 'show' if r.status == 'hidden' else 'hide' }}">{{ 'Afficher' if r.status == 'hidden' else 'Masquer' }}</button></form></div>{% else %}{{ empty('📄', "Aucune ressource.") }}{% endfor %}</div>
+<aside><form class="card" method="post" enctype="multipart/form-data">{{ csrf() }}<h3>Nouvelle ressource</h3>
+  <input name="title" required maxlength="160" placeholder="Titre"><textarea name="description" maxlength="4000" placeholder="Description"></textarea>
+  <select name="kind">{% for k, l in kinds.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
+  <select name="subject"><option value="">Matière</option>{% for s in subjects %}<option value="{{ s.code }}">{{ s.name }}</option>{% endfor %}</select>
+  <select name="class_code"><option value="">Classe</option>{% for code, c in cycles.items() %}<optgroup label="{{ c[0] }}">{% for k, short, label, exam in c[2] %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+  <select name="visibility" data-visibility>{% for k, l in visibility.items() if k not in ('group', 'my_learners') %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
+  <div data-for-visibility="offering"><select name="offering_id"><option value="">Programme</option>{% for o in offerings %}<option value="{{ o.id }}">{{ o.title }}</option>{% endfor %}</select></div>
+  <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.mp3,.ogg,.m4a,.mp4,.webm"><button class="btn block">Publier</button></form></aside></div>
+{% endblock %}

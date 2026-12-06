@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf with context %}
+{% block title %}Correction{% endblock %}
+{% block content %}
+{{ head("Correction — " ~ a.title, lr.public_name ~ ' · rendue le ' ~ (att.submitted_at | dt), back=url_for('tutor.evaluations')) }}
+<form method="post">{{ csrf() }}
+{% for q in a.questions %}{% set r = (att.per_question or {}).get(q.id, {}) %}{% set given = (att.answers or {}).get(q.id) %}
+<div class="card"><div class="row between"><strong>{{ loop.index }}. {{ q.prompt | truncate(140) }}</strong><span class="small">{{ q.points }} pt</span></div>
+  <div class="card flat small">{% if q.options and given is not none %}{% if given is iterable and given is not string %}{% for i in given %}{{ q.options[i] if i < q.options | length }}; {% endfor %}{% else %}{{ q.options[given | int] if (given | int) < q.options | length }}{% endif %}{% else %}{{ given or '—' }}{% endif %}</div>
+  {% if r.auto %}<p class="small">Correction automatique : {{ r.score }}/{{ q.points }} {{ '✅' if r.correct else '❌' }}</p>
+  {% else %}{% if q.answer.guide %}<p class="small muted">Barème : {{ q.answer.guide }}</p>{% endif %}
+    <div class="fields"><div><label>Note /{{ q.points }}</label><input name="score_{{ q.id }}" inputmode="decimal" value="{{ r.score if r.score is not none else '' }}"></div><div><label>Commentaire</label><input name="comment_{{ q.id }}" maxlength="500" value="{{ r.comment or '' }}"></div></div>{% endif %}</div>
+{% endfor %}
+<div class="card"><label>Appréciation générale</label><textarea name="feedback" maxlength="4000">{{ att.feedback or '' }}</textarea><button class="btn">Enregistrer la correction</button></div></form>
+{% endblock %}

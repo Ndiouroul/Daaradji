@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, empty with context %}
+{% block title %}Annonces{% endblock %}
+{% block content %}
+{{ head("Annonces aux familles", back=url_for('institution.home')) }}
+<div class="split"><div>{% for a in rows %}<div class="card"><div class="row between"><h3>{{ a.title }}</h3><span class="small muted">{{ a.created_at | dt('%d/%m/%Y') }}</span></div><p>{{ a.body | nl2br }}</p></div>{% else %}<div class="card">{{ empty('📣', "Aucune annonce.") }}</div>{% endfor %}</div>
+<aside><form class="card" method="post">{{ csrf() }}<h3>Nouvelle annonce</h3><input name="title" required maxlength="160" placeholder="Titre"><textarea name="body" required maxlength="5000" placeholder="Message"></textarea>
+  <p class="hint">Envoyée aux familles inscrites à vos programmes (notification et email).</p><button class="btn block">Envoyer</button></form></aside></div>
+{% endblock %}

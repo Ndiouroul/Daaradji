@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head with context %}
+{% block title %}Annuaire des enseignants{% endblock %}
+{% block content %}
+{{ head("Annuaire par matière", "Enseignants publiés et demandes ouvertes par matière") }}
+{% for d in directory %}
+<details class="box" {{ 'open' if loop.first }}><summary>{{ (d.subject.data or {}).get('icon', '📘') }} {{ d.subject.name }} — {{ d.tutors | length }} enseignant{{ 's' if d.tutors | length > 1 }}{% if d.specialists %} dont {{ d.specialists }} spécialiste{{ 's' if d.specialists > 1 }}{% endif %}{% if d.needs %} <span class="needtag">{{ d.needs }} demande{{ 's' if d.needs > 1 }}</span>{% endif %}</summary>
+  {% for c in d.tutors %}<a class="list-item" href="{{ url_for('public.tutor', tutor_id=c.id) }}"><span class="grow"><strong>{{ c.name }}</strong>{% if c.specialty == d.subject.code %} <span class="chip spec">Spécialiste</span>{% endif %}<div class="small muted">{{ c.headline }} · 📍 {{ c.commune or c.region }}</div></span><span class="small">★ {{ c.rating }}</span></a>
+  {% else %}<p class="muted small">Pas encore d'enseignant publié.</p>{% endfor %}
+</details>
+{% endfor %}
+{% endblock %}

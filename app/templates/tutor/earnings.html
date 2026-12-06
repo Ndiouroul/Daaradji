@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf with context %}
+{% block title %}Revenus{% endblock %}
+{% block content %}
+{{ head("Revenus et retraits", back=url_for('tutor.home')) }}
+<div class="grid g4">
+  <div class="stat bg-success"><b>{{ w.available | fcfa }}</b>disponible</div>
+  <div class="stat bg-high"><b>{{ w.pending | fcfa }}</b>en attente (délai de contestation)</div>
+  <div class="stat bg-primary"><b>{{ w.earned | fcfa }}</b>gagné au total</div>
+  <div class="stat bg-secondary"><b>{{ weekly.weekly | fcfa }}</b>prévu / semaine ({{ weekly.enrollments }} inscription{{ 's' if weekly.enrollments > 1 }})</div></div>
+<div class="split mt"><div>
+  <div class="card table-wrap"><h3>Mouvements</h3><table class="table"><thead><tr><th>Date</th><th>Libellé</th><th>Montant</th><th>Statut</th></tr></thead><tbody>
+  {% for r in w.entries %}<tr><td class="nowrap">{{ r.created_at | dt('%d/%m/%Y') }}</td><td>{{ r.label }}</td><td class="nowrap {{ 'warn' if r.amount < 0 }}">{{ r.amount | fcfa }}</td><td>{{ status('earning', r.status) }}</td></tr>{% else %}<tr><td colspan="4" class="muted">Aucun mouvement.</td></tr>{% endfor %}</tbody></table></div>
+</div><aside>
+  <form class="card" method="post">{{ csrf() }}<h3>Demander un retrait</h3>
+    {% if p.payout_method and p.payout_phone %}<p class="small">Vers {{ PAYOUT.get(p.payout_method) }} · {{ p.payout_phone | masked }} (<a href="{{ url_for('auth.profile') }}">modifier</a>)</p>
+      <input type="number" name="amount" min="{{ w.min_payout }}" max="{{ w.available | int }}" step="1" required placeholder="Montant (min. {{ w.min_payout }} F)"><button class="btn block" {{ 'disabled' if w.available < w.min_payout }}>Demander</button>
+    {% else %}<p class="small warn">Renseignez votre moyen de versement dans <a href="{{ url_for('auth.profile') }}">votre profil</a>.</p>{% endif %}
+    <p class="hint">Validé par l'équipe financière, versé sur votre compte mobile.</p></form>
+  <div class="card"><h3>Retraits</h3>{% for po in w.payouts %}<div class="rev"><span>{{ po.amount | fcfa }} <span class="small muted">{{ po.created_at | dt('%d/%m') }} · {{ po.reference }}</span></span>{{ status('payout', po.status) }}</div>{% else %}<p class="small muted">Aucun retrait.</p>{% endfor %}</div>
+</aside></div>
+{% endblock %}

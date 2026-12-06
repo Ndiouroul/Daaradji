@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf with context %}
+{% block title %}Disponibilités{% endblock %}
+{% block content %}
+{{ head("Mes disponibilités", "Cochez les créneaux où vous pouvez enseigner : les demandes de cours doivent s'y inscrire.", back=url_for('tutor.home')) }}
+<form class="card" method="post">{{ csrf() }}<div class="table-wrap"><table class="avail"><thead><tr><th></th>{% for d in DAYS %}<th>{{ d }}</th>{% endfor %}</tr></thead><tbody>
+{% for start, end in SLOTS %}<tr><th class="nowrap">{{ start }}–{{ end }}</th>{% for d in range(7) %}<td><div class="pick slots"><label><input type="checkbox" name="slots" value="{{ d }}|{{ start }}" {{ 'checked' if start in grid[d] }}><span>✓</span></label></div></td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div><button class="btn mt">Enregistrer</button></form>
+{% endblock %}

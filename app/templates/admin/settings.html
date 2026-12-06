@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Paramètres{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="split"><form class="card" method="post">{{ csrf() }}<h3>Paramètres en vigueur (JSON versionné)</h3><textarea name="data" rows="28" class="mono small" {{ 'readonly' if not has_any('admin') }}>{{ current }}</textarea>
+  {% if has_any('admin') %}<input name="note" required maxlength="255" placeholder="Motif de la modification"><button class="btn sm">Publier une nouvelle version</button>{% endif %}</form>
+<aside><div class="card"><h3>Historique</h3>{% for v in versions %}<div class="rev small"><span>v{{ v.version }} {{ v.note }}</span><span>{{ '✅' if v.active }} {{ v.created_at | dt('%d/%m/%Y') }}</span></div>{% endfor %}</div></aside></div>
+{% endblock %}

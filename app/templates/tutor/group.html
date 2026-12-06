@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head with context %}
+{% block title %}{{ grp.name }}{% endblock %}
+{% block content %}
+{{ head(grp.name, (grp.subject | subject) ~ ' · ' ~ (grp.class_code | cls) ~ ' · ' ~ (grp.days | days) ~ ' ' ~ grp.time, back=url_for('tutor.groups')) }}
+<div class="card"><h3>Inscrits ({{ seats }}/{{ grp.capacity }})</h3>{% for e in members %}<a class="list-item" href="{{ url_for('space.enrollment', enrollment_id=e.id) }}"><span class="grow"><strong>{{ e.learner.public_name }}</strong><div class="small muted">{{ e.sessions_paid }}/{{ e.sessions_total }} séances payées</div></span>{{ status('enrollment', e.status) }}</a>{% else %}<p class="muted small">Aucun inscrit pour le moment.</p>{% endfor %}</div>
+{% endblock %}

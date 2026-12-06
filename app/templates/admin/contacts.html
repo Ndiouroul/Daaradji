@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Contacts{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+{% for m in rows %}<div class="card"><div class="row between"><strong>{{ m.subject }}</strong><span>{{ status('contact', 'resolved' if m.status == 'handled' else 'open') }} <span class="small muted">{{ m.created_at | dt }}</span></span></div>
+  <p class="small muted">{{ m.name }} · <a href="mailto:{{ m.email }}">{{ m.email }}</a></p><p>{{ m.body | nl2br }}</p>
+  {% if m.status == 'new' %}<form method="post">{{ csrf() }}<input type="hidden" name="id" value="{{ m.id }}"><button class="btn sm light">Marquer traité</button></form>{% endif %}</div>
+{% else %}<div class="card"><p class="muted">Aucun message.</p></div>{% endfor %}
+{% endblock %}

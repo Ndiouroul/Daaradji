@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, idem with context %}
+{% block title %}{{ o.title }}{% endblock %}
+{% block content %}
+<a class="back small" href="{{ url_for('public.institution', slug=ins.slug) }}">← {{ ins.name }}</a>
+<div class="split mt"><div class="card"><h1>{{ o.title }}</h1>
+  <p class="muted">{{ ins.name }}{% if o.certification %} · 🏅 Formation certifiante{% endif %}</p>
+  <p class="mt">{{ o.description | nl2br }}</p>
+  <dl class="kv mt"><dt>Matière / niveau</dt><dd>{{ o.subject | subject if o.subject else '—' }} {{ o.class_code | cls if o.class_code else '' }}</dd>
+    <dt>Dates</dt><dd>{{ o.start_date | dt('%d/%m/%Y') }} → {{ o.end_date | dt('%d/%m/%Y') }}</dd>
+    <dt>Horaires</dt><dd>{{ o.days | days }} · {{ o.time }} · {{ o.minutes }} min</dd>
+    <dt>Lieu</dt><dd>{{ 'En ligne' if o.mode == 'online' else o.place }}</dd>
+    <dt>Places</dt><dd>{{ o.capacity - enrolled }} / {{ o.capacity }}</dd></dl></div>
+<aside><div class="card"><p class="price">{{ o.price | fcfa }}</p><p class="small muted">Prix total du programme, payable en une fois.</p>
+  {% if not current_user %}<a class="btn block" href="{{ url_for('auth.login', next=request.path) }}">Se connecter pour s'inscrire</a>
+  {% elif family and enrolled < o.capacity %}
+  <form method="post" action="{{ url_for('space.enroll', offering_id=o.id) }}">{{ csrf() }}{{ idem() }}
+    <label>Apprenant</label><select name="learner_id">{% for lr in family %}<option value="{{ lr.id }}">{{ lr.first_name }} ({{ lr.class_code | cls }})</option>{% endfor %}</select>
+    <button class="btn block">S'inscrire et payer</button></form>
+  {% elif enrolled >= o.capacity %}<p class="badge muted">Complet</p>
+  {% else %}<a class="btn block" href="{{ url_for('space.children') }}">Ajouter un apprenant</a>{% endif %}</div></aside></div>
+{% endblock %}

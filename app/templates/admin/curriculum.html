@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Programme{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="card row between wrap"><div><strong>Version {{ version.number }}</strong> {{ status('curriculum', version.status) }}{% if version.note %} <span class="small muted">— {{ version.note }}</span>{% endif %}</div>
+  {% if draft %}<form method="post" data-confirm="Publier cette version ? Les contenus existants restent liés à leur version.">{{ csrf() }}<input type="hidden" name="action" value="publish"><button class="btn sm success">Publier la version {{ draft.number }}</button></form>
+  {% else %}<form method="post" class="row">{{ csrf() }}<input type="hidden" name="action" value="draft"><input name="note" maxlength="255" placeholder="Objet de la révision"><button class="btn sm">Ouvrir un brouillon</button></form>{% endif %}</div>
+<p class="small"><a href="{{ url_for('admin.curriculum_page') }}">Racine</a>{% for n in trail %} › <a href="{{ url_for('admin.curriculum_page', node=n.id) }}">{{ n.name }}</a>{% endfor %}</p>
+<div class="split"><div class="card">{% for c in children %}<div class="list-item"><a class="grow" href="{{ url_for('admin.curriculum_page', node=c.id) }}"><strong>{{ c.name }}</strong> <span class="small muted">{{ KINDS.get(c.kind, c.kind) }} · {{ c.code }}</span>{% if not c.active %} <span class="badge muted">inactif</span>{% endif %}</a>
+  {% if draft %}<form method="post" class="row">{{ csrf() }}<input type="hidden" name="action" value="edit"><input type="hidden" name="node_id" value="{{ c.id }}"><input name="name" required maxlength="200" value="{{ c.name }}"><select name="active"><option value="1" {{ 'selected' if c.active }}>Actif</option><option value="0" {{ 'selected' if not c.active }}>Inactif</option></select><button class="btn sm light">OK</button></form>{% endif %}</div>
+  {% else %}<p class="muted small">Aucun élément.</p>{% endfor %}</div>
+<aside>{% if draft and node %}<form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="add"><input type="hidden" name="parent_id" value="{{ node.id }}"><h3>Ajouter sous {{ node.name }}</h3>
+    <select name="kind">{% for k, parents in PARENTS.items() if node.kind in parents %}<option value="{{ k }}">{{ KINDS[k] }}</option>{% endfor %}</select>
+    <input name="name" required maxlength="200" placeholder="Nom"><input name="code" maxlength="60" placeholder="Code (facultatif)"><button class="btn sm">Ajouter</button></form>
+  {% if node and node.kind in ('skill', 'objective') %}<form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="prereq"><input type="hidden" name="skill_id" value="{{ node.id }}"><input type="hidden" name="node_id" value="{{ node.id }}"><h3>Prérequis</h3><input name="prerequisite_id" required maxlength="32" placeholder="Identifiant de la compétence prérequise"><button class="btn sm">Lier</button></form>{% endif %}
+  {% elif draft %}<div class="card small muted">Choisissez un élément pour y ajouter des sous-éléments.</div>{% else %}<div class="card small muted">Ouvrez un brouillon pour modifier le programme : la version publiée n'est jamais modifiée directement.</div>{% endif %}
+  <div class="card"><h3>Versions</h3>{% for v in versions %}<div class="rev small"><span>v{{ v.number }} {{ v.note }}</span>{{ status('curriculum', v.status) }}</div>{% endfor %}</div>
+  {% if node %}<div class="card small"><span class="muted">Identifiant :</span> <span class="mono">{{ node.id }}</span></div>{% endif %}</aside></div>
+{% endblock %}

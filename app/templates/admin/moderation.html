@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Modération{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+{% macro who(id) %}{{ users[id].display_name if id and users.get(id) else (id or '—') }}{% endmacro %}
+<div class="tabs">{% for k, l in [('reports', 'Signalements (' ~ reports | length ~ ')'), ('incidents', 'Incidents (' ~ incidents | length ~ ')'), ('reviews', 'Avis (' ~ reviews | length ~ ')'), ('disputes', 'Litiges (' ~ disputes | length ~ ')'), ('restrictions', 'Restrictions')] %}<a class="{{ 'on' if tab == k }}" href="{{ url_for('admin.moderation', tab=k) }}">{{ l }}</a>{% endfor %}</div>
+{% if tab == 'reports' %}
+{% for r in reports %}<div class="card"><div class="row between"><strong>{{ reasons.get(r.reason, r.reason) }}</strong>{{ status('report', r.status) }}</div>
+  <p class="small muted">{{ r.target_type }} {{ r.target_id }} · par {{ who(r.reporter_id) }} · {{ r.created_at | dt }}</p>{% if r.description %}<p>{{ r.description | nl2br }}</p>{% endif %}
+  {% if r.status in ('open', 'in_review') %}<form method="post" class="row wrap">{{ csrf() }}<input type="hidden" name="action" value="report"><input type="hidden" name="tab" value="reports"><input type="hidden" name="report_id" value="{{ r.id }}">
+    <input name="resolution" maxlength="2000" placeholder="Décision / suite donnée"><select name="status"><option value="in_review">En cours</option><option value="resolved">Résolu</option><option value="rejected">Rejeté</option></select><button class="btn sm">Enregistrer</button></form>{% else %}<p class="small">{{ r.resolution }}</p>{% endif %}</div>
+{% else %}<div class="card"><p class="muted">Aucun signalement.</p></div>{% endfor %}
+{% elif tab == 'incidents' %}
+<div class="split"><div>{% for i in incidents %}<div class="card"><div class="row between"><strong>{{ i.number }} — {{ i.kind }}</strong><span>{{ status('incident', i.status) }} <span class="badge {{ 'danger' if i.severity in ('high', 'critical') else 'warning' }}">{{ i.severity }}</span></span></div>
+  <p class="small muted">Mis en cause : {{ who(i.user_id) }} · {{ i.created_at | dt }}</p><p>{{ i.description | nl2br }}</p>
+  {% for a in i.actions or [] %}<div class="small">• {{ a.get('at', '')[:16] }} — {{ a.get('action') }} : {{ a.get('note') }}</div>{% endfor %}
+  <form method="post" class="row wrap mt">{{ csrf() }}<input type="hidden" name="action" value="incident_action"><input type="hidden" name="tab" value="incidents"><input type="hidden" name="incident_id" value="{{ i.id }}"><input name="note" maxlength="1000" placeholder="Note"><select name="op"><option value="note">Ajouter une note</option><option value="close">Clore</option><option value="reopen">Rouvrir</option></select><button class="btn sm">OK</button></form></div>
+{% else %}<div class="card"><p class="muted">Aucun incident.</p></div>{% endfor %}</div>
+<aside><form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="incident"><input type="hidden" name="tab" value="incidents"><h3>Ouvrir un incident</h3>
+  <select name="kind"><option value="inappropriate_behavior">Comportement inapproprié</option><option value="safety">Sécurité d'un mineur</option><option value="fraud">Fraude</option><option value="other">Autre</option></select>
+  <select name="severity"><option value="low">Faible</option><option value="medium" selected>Moyenne</option><option value="high">Élevée</option><option value="critical">Critique</option></select>
+  <input name="user_id" maxlength="32" placeholder="Identifiant du compte mis en cause"><input name="report_id" maxlength="32" placeholder="Signalement lié (facultatif)"><textarea name="description" required maxlength="5000" placeholder="Faits"></textarea><button class="btn sm">Ouvrir</button></form></aside></div>
+{% elif tab == 'reviews' %}
+{% for r in reviews %}<div class="card"><div class="row between"><span>{{ '★' * r.rating }} <span class="small muted">de {{ who(r.author_id) }} sur {{ who(r.target_user_id) }}</span></span><span class="small muted">{{ r.created_at | dt('%d/%m/%Y') }}</span></div><p>{{ r.comment | nl2br }}</p>
+  <form method="post" class="row">{{ csrf() }}<input type="hidden" name="action" value="review"><input type="hidden" name="tab" value="reviews"><input type="hidden" name="review_id" value="{{ r.id }}"><input name="note" maxlength="255" placeholder="Note de modération"><button class="btn sm success" name="op" value="publish">Publier</button><button class="btn sm danger" name="op" value="hide">Masquer</button></form></div>
+{% else %}<div class="card"><p class="muted">Aucun avis en attente.</p></div>{% endfor %}
+{% elif tab == 'disputes' %}
+{% for les in disputes %}<div class="card"><div class="row between"><strong>{{ les.subject | subject }} — {{ les.start_at | dt }}</strong>{{ status('lesson', les.status) }}</div>
+  <p class="small muted">Enseignant : {{ who(les.tutor_id) }} · {{ les.formula_code | formula }}{% if les.dispute_reason is defined and les.dispute_reason %} · motif : {{ les.dispute_reason }}{% endif %}</p>
+  {% if les.report %}<p class="small">Compte rendu : {{ les.report.get('summary', '') | truncate(200) }}</p>{% endif %}
+  <form method="post" class="row wrap">{{ csrf() }}<input type="hidden" name="action" value="dispute"><input type="hidden" name="tab" value="disputes"><input type="hidden" name="lesson_id" value="{{ les.id }}"><input name="note" required minlength="5" maxlength="255" placeholder="Motivation de la décision">
+    <button class="btn sm success" name="outcome" value="completed">Séance due</button><button class="btn sm light" name="outcome" value="replace">Séance offerte</button><button class="btn sm danger" name="outcome" value="refund">Rembourser</button></form></div>
+{% else %}<div class="card"><p class="muted">Aucun litige.</p></div>{% endfor %}
+{% else %}
+<form class="card narrow" method="post">{{ csrf() }}<input type="hidden" name="action" value="restrict"><input type="hidden" name="tab" value="restrictions"><h3>Restreindre un compte</h3>
+  <input name="user_id" required maxlength="32" placeholder="Identifiant du compte (voir Comptes)"><select name="kind"><option value="messaging">Messagerie</option><option value="booking">Réservations</option><option value="classroom">Classe virtuelle</option><option value="all">Compte entier</option></select>
+  <input name="reason" required maxlength="255" placeholder="Motif"><button class="btn sm danger">Restreindre</button><p class="hint">Les restrictions actives et leur levée se gèrent depuis la page Comptes.</p></form>
+{% endif %}
+{% endblock %}

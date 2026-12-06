@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Paiement de démonstration{% endblock %}
+{% block content %}
+<div class="card narrow tc"><p class="e">🧪</p><h2>Opérateur de démonstration</h2>
+  <p class="small muted">Environnement de test : aucun argent réel. La réponse est transmise par une notification signée, comme un vrai opérateur.</p>
+  <p class="mt"><strong>{{ p.amount | fcfa }}</strong> · réf. {{ p.reference }}</p>
+  {% if p.status == 'pending' %}<form method="post" class="row center mt">{{ csrf() }}<button class="btn success" name="outcome" value="ok">Accepter le paiement</button><button class="btn danger" name="outcome" value="ko">Refuser</button></form>
+  {% else %}<p class="mt">{{ status('payment', p.status) }}</p>{% endif %}</div>
+{% endblock %}

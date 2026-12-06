@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Validations{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="card table-wrap"><h3>File de validation ({{ queue | length }})</h3><table class="table"><thead><tr><th>Objet</th><th>Propriétaire</th><th>Statut</th><th>Analyse</th><th>Soumis</th><th></th></tr></thead><tbody>
+{% for r in queue %}{% set res = results.get(r.id) or [] %}{% set last = res[-1] if res else None %}<tr class="{{ 'warn' if r.id in late }}">
+  <td><a href="{{ url_for('admin.validation_detail', req_id=r.id) }}">{{ r.entity_type }} v{{ r.entity_version }}</a> <span class="small muted">{{ r.operation }}</span></td>
+  <td>{{ owners[r.owner_id].display_name if owners.get(r.owner_id) else '—' }}</td><td>{{ status('validation', r.status) }}{% if r.last_error %}<div class="small warn">{{ r.last_error }}</div>{% endif %}</td>
+  <td>{% if last %}{{ last.coherence_status }} <span class="small muted">({{ (last.confidence * 100) | int }} % · {{ r.engine }})</span>{% else %}—{% endif %}</td><td class="nowrap">{{ r.submitted_at | dt('%d/%m %H:%M') }}{% if r.id in late %} ⏰{% endif %}</td>
+  <td><form method="post" class="row">{{ csrf() }}<input type="hidden" name="req_id" value="{{ r.id }}">{% if r.status in ('dead_letter', 'gpu_unavailable') %}<button class="btn sm light" name="action" value="retry">Relancer</button>{% endif %}
+    <input name="note" maxlength="255" placeholder="Note"><button class="btn sm success" name="decision" value="approved">✓</button><button class="btn sm danger" name="decision" value="rejected">✕</button></form></td></tr>
+{% else %}<tr><td colspan="6" class="muted">File vide.</td></tr>{% endfor %}</tbody></table></div>
+<div class="card table-wrap"><h3>Décisions récentes</h3><table class="table"><tbody>{% for r in recent %}<tr><td><a href="{{ url_for('admin.validation_detail', req_id=r.id) }}">{{ r.entity_type }} v{{ r.entity_version }}</a></td><td>{{ owners[r.owner_id].display_name if owners.get(r.owner_id) else '—' }}</td><td>{{ status('validation', r.decision) }}</td><td class="small">{{ r.decision_reason }}</td><td class="nowrap small">{{ r.decided_at | dt }}</td></tr>{% else %}<tr><td class="muted">Aucune.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

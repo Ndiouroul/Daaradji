@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, lesson_row, avatar with context %}
+{% block title %}Cours {{ e.number }}{% endblock %}
+{% block content %}
+{% call head((e.subject | subject) ~ ' — ' ~ (e.formula_code | formula), 'Inscription N° ' ~ e.number, back=url_for('space.enrollments')) %}{{ status('enrollment', e.status) }}{% endcall %}
+{% if e.status_reason %}<div class="alert info">{{ e.status_reason }}</div>{% endif %}
+<div class="split"><div>
+  <div class="card"><dl class="kv">
+    <dt>Apprenant</dt><dd>{{ e.learner.public_name if is_tutor else e.learner.display_name }} ({{ e.class_code | cls }})</dd>
+    {% if tutor %}<dt>Enseignant</dt><dd>{% if not is_tutor %}<a href="{{ url_for('public.tutor', tutor_id=tutor.id) }}">{{ (tutor.profile.public or {}).get('display_name') or tutor.display_name }}</a>{% else %}Vous{% endif %}</dd>{% endif %}
+    {% if group %}<dt>Groupe</dt><dd>{{ group.name }}</dd>{% endif %}
+    <dt>Horaires</dt><dd>{{ e.days | days }} · {{ e.time }} · {{ e.minutes }} min</dd>
+    <dt>Lieu</dt><dd>{{ 'En ligne (classe virtuelle)' if e.mode == 'online' else (address or (group.place if group else '') or 'En personne') }}</dd>
+    <dt>Début</dt><dd>{{ e.start_date | dt('%d/%m/%Y') }} · {{ e.weeks }} semaines</dd>
+    <dt>Séances</dt><dd>{{ e.sessions_paid }} payée{{ 's' if e.sessions_paid > 1 }} / {{ e.sessions_total }}</dd>
+    <dt>Prix par séance</dt><dd>{{ e.unit_price | fcfa }}</dd>
+    {% if is_tutor %}<dt>Votre rémunération / séance</dt><dd>{{ e.unit_tutor_earn | fcfa }}</dd>{% endif %}
+    {% if e.objective %}<dt>Objectif</dt><dd>{{ e.objective }}</dd>{% endif %}</dl>
+    {% if is_payer and due > 0 and e.status in ('awaiting_payment', 'active') %}<div class="total mt"><span>Reste à payer : {{ due }} séance{{ 's' if due > 1 }}</span><a class="btn sm" href="{{ url_for('space.pay', enrollment_id=e.id) }}">Payer</a></div>
+      {% if e.status == 'awaiting_payment' and e.hold_until %}<p class="hint mt">Place réservée jusqu'au {{ e.hold_until | dt }}.</p>{% endif %}{% endif %}
+  </div>
+  <div class="section">Séances</div>
+  <div class="card">{% for les in lessons %}{{ lesson_row(les, url_for('tutor.lesson', lesson_id=les.id) if is_tutor else url_for('space.lesson', lesson_id=les.id)) }}{% else %}<p class="muted small">Les séances apparaîtront après acceptation.</p>{% endfor %}</div>
+</div><aside>
+  {% if payments %}<div class="card"><h3>Paiements</h3>{% for p in payments %}<div class="rev"><span>{{ p.amount | fcfa }} <span class="small muted">· {{ p.sessions }} séances · {{ p.created_at | dt('%d/%m') }}</span></span>
+    <span>{{ status('payment', p.status) }}{% if p.status == 'succeeded' and p.payer_id == current_user.id %} <a class="small" href="{{ url_for('space.receipt', reference=p.reference) }}">Reçu</a>{% endif %}</span></div>{% endfor %}</div>{% endif %}
+  <div class="card"><h3>Message</h3><form method="post">{{ csrf() }}<input type="hidden" name="action" value="message"><textarea name="content" required maxlength="2000" placeholder="Écrire à {{ 'la famille' if is_tutor else "l'enseignant" }}"></textarea><button class="btn sm">Envoyer</button></form></div>
+  {% if reviewable %}<form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="review"><h3>Donner mon avis</h3>
+    <label>Note globale</label><div class="pick">{% for i in range(5, 0, -1) %}<label><input type="radio" name="rating" value="{{ i }}" required><span>{{ '★' * i }}</span></label>{% endfor %}</div>
+    {% for code, label in criteria %}<label>{{ label }}</label><select name="c_{{ code }}">{% for i in range(5, 0, -1) %}<option value="{{ i }}">{{ i }}/5</option>{% endfor %}</select>{% endfor %}
+    <textarea name="comment" maxlength="2000" placeholder="Votre commentaire (publié après modération)"></textarea><button class="btn sm">Publier</button></form>{% endif %}
+  {% if is_payer and refundable > 0 and e.status in ('cancelled', 'completed', 'expired') %}<form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="refund"><h3>Remboursement</h3>
+    <p class="small muted">{{ refundable }} séance(s) payée(s) non réalisée(s).</p><input type="number" name="sessions" min="1" max="{{ refundable }}" value="{{ refundable }}"><textarea name="reason" required maxlength="500" placeholder="Motif"></textarea><button class="btn sm">Demander</button></form>{% endif %}
+  {% if e.status in ('requested', 'awaiting_payment', 'active') %}<form class="card" method="post" data-confirm="Annuler cette inscription ?">{{ csrf() }}<input type="hidden" name="action" value="cancel"><h3>Annuler l'inscription</h3>
+    <p class="small muted">Les séances futures sont annulées ; les séances payées non réalisées sont remboursables.</p><input name="reason" required maxlength="255" placeholder="Motif"><button class="btn danger sm">Annuler</button></form>{% endif %}
+</aside></div>
+{% endblock %}

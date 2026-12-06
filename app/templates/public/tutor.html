@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import avatar, stars, csrf, idem, days_picker, empty with context %}
+{% block title %}{{ card.name }}{% endblock %}
+{% block content %}
+<a class="back small" href="{{ url_for('public.tutors') }}">← Enseignants</a>
+<div class="hero tutor mt"><div class="row top">{{ avatar(card.name, card.photo_key, 'lg') }}
+  <div class="grow"><h1>{{ card.name }}</h1><p>{{ card.headline }}</p>
+    <p>{{ stars(card.rating) }} {{ card.rating }} ({{ card.rating_count }} avis) · {{ card.experience_years }} an{{ 's' if card.experience_years > 1 }} d'expérience · ✅ Profil vérifié</p>
+    <p class="small">📍 {{ card.commune }}, {{ card.departement }} · Se déplace : {{ card.zones | join(', ') or '—' }}</p></div></div></div>
+
+<div class="split">
+<div>
+  <div class="card"><h3>Présentation</h3><p>{{ pub.bio | nl2br }}</p>
+    {% if pub.methods %}<h4 class="mt">Méthodes</h4><p>{{ pub.methods | nl2br }}</p>{% endif %}
+    {% if pub.travel_note %}<p class="small muted mt">🚌 Déplacements : {{ pub.travel_note }}</p>{% endif %}</div>
+  <div class="card"><h3>Matières et niveaux</h3>
+    <p>{% for s in card.subjects %}<span class="chip {{ 'spec' if s == card.specialty }}">{{ s | subject_icon }} {{ s | subject }}{{ ' · spécialité' if s == card.specialty }}</span>{% endfor %}</p>
+    <p>{% for c in card.cycles %}<span class="chip">{{ c | cycle }}</span>{% endfor %}</p>
+    <p class="small muted">Langues : {{ card.languages | join(', ') or 'Français' }}</p></div>
+  {% if quals or exps %}<div class="card"><h3>Parcours</h3>
+    {% for q in quals %}<div class="rev"><span>🎓 {{ q.title }} <span class="muted small">{{ q.institution }}</span></span><span>{{ q.year or '' }} {% if q.verified %}<span class="badge success">Vérifié</span>{% endif %}</span></div>{% endfor %}
+    {% for e in exps %}<div class="rev"><span>💼 {{ e.title }} <span class="muted small">{{ e.organization }}</span></span><span class="small">{{ e.start_year }}–{{ e.end_year or "aujourd'hui" }}</span></div>{% endfor %}</div>{% endif %}
+
+  <div class="card"><h3>Disponibilités</h3><div class="table-wrap"><table class="avail"><thead><tr><th></th>{% for d in DAYS %}<th>{{ d[:3] }}</th>{% endfor %}</tr></thead><tbody>
+    {% for s in ['08:00','10:00','15:00','17:00','19:00'] %}<tr><th>{{ s }}</th>{% for d in range(7) %}<td>{{ '🟢' if s in grid[d] else '·' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>
+
+  <div class="card"><h3>Groupes ouverts</h3>
+    {% for grp in groups %}{% set taken = seats(grp) %}
+    <div class="list-item top"><div class="grow"><strong>{{ grp.name }}</strong> <span class="small muted">{{ grp.class_code | cls }} · {{ grp.subject | subject }}</span>
+      <div class="small muted">{{ grp.days | days }} · {{ grp.time }} · {{ grp.minutes }} min · {{ 'En ligne' if grp.mode == 'online' else '📍 ' ~ grp.commune }}</div>
+      <div class="seats">{% for i in range(grp.capacity) %}<span class="{{ 'full' if i < taken }}">{{ '👤' if i < taken else '' }}</span>{% endfor %}</div></div>
+      {% if current_user and family and taken < grp.capacity %}
+      <form method="post" action="{{ url_for('space.join', group_id=grp.id) }}" class="card flat">{{ csrf() }}{{ idem() }}
+        <select name="learner_id" required>{% for lr in family %}<option value="{{ lr.id }}">{{ lr.first_name }} ({{ lr.class_code | cls }})</option>{% endfor %}</select>
+        <select name="weeks">{% for w in weeks %}<option value="{{ w }}">{{ w }} semaines</option>{% endfor %}</select>
+        <button class="btn sm">Rejoindre</button></form>
+      {% elif taken >= grp.capacity %}<span class="badge muted">Complet</span>{% endif %}</div>
+    {% else %}<p class="muted small">Aucun groupe ouvert pour le moment.</p>{% endfor %}</div>
+
+  <div class="card"><h3>Avis</h3>
+    {% if rating.criteria %}<p class="small">{% for k, v in rating.criteria.items() %}<span class="chip">{{ k }} : {{ v }}/5</span>{% endfor %}</p>{% endif %}
+    {% for r in rating.reviews[:10] %}<div class="rev top"><div><strong>{{ author_label(r) }}</strong> {{ stars(r.rating) }}<p class="small">{{ r.comment }}</p></div><span class="small muted">{{ r.created_at | dt('%d/%m/%Y') }}</span></div>
+    {% else %}<p class="muted small">Pas encore d'avis.</p>{% endfor %}</div>
+</div>
+
+<aside>
+  <div class="card"><h3>Demander un cours individuel</h3>
+  {% if not current_user %}
+    <p class="small muted">Connectez-vous pour réserver.</p><a class="btn block" href="{{ url_for('auth.login', next=request.path) }}">Se connecter</a>
+    <a class="btn outline block" href="{{ url_for('auth.signup') }}">Créer un compte</a>
+  {% elif current_user.id == t.id %}<p class="small muted">C'est votre profil public.</p>
+  {% elif not family %}<p class="small muted">Ajoutez d'abord l'apprenant concerné.</p><a class="btn block" href="{{ url_for('space.children') }}">Ajouter un enfant</a>
+  {% else %}
+  <form method="post" action="{{ url_for('space.book', tutor_id=t.id) }}">{{ csrf() }}{{ idem() }}
+    <label>Apprenant</label><select name="learner_id" required>{% for lr in family %}<option value="{{ lr.id }}" {{ 'selected' if learner and lr.id == learner.id }}>{{ lr.first_name }} ({{ lr.class_code | cls }})</option>{% endfor %}</select>
+    <label>Formule</label>
+    {% for f in formulas if f.kind == 'individual' %}<label class="formula"><input type="radio" name="formula_code" value="{{ f.code }}" data-delivery="{{ f.delivery }}" {{ 'checked' if loop.first }} required>
+      <div class="row between"><strong>{{ f.icon }} {{ f.label }}</strong><span class="price">{{ f.price | fcfa }}</span></div>
+      <div class="small muted">{{ f.minutes }} min · {{ f.per_week }} séances par semaine</div></label>{% endfor %}
+    {% if covers is false %}<p class="warn">{{ card.name }} ne se déplace pas dans votre commune : choisissez le cours en ligne.</p>{% endif %}
+    <label>Matière</label><select name="subject" required>{% for s in card.subjects %}<option value="{{ s }}" {{ 'selected' if learner and learner.needs and learner.needs[0] == s }}>{{ s | subject }}</option>{% endfor %}</select>
+    <label>Jours (3 par semaine)</label>{{ days_picker(DAYS) }}
+    <label>Heure</label><select name="time" required>{% for s in SLOTS %}<option>{{ s }}</option>{% endfor %}</select>
+    <p class="hint">Le créneau doit correspondre aux disponibilités affichées.</p>
+    <div class="fields"><div><label>Début</label><input type="date" name="start_date" min="{{ today.isoformat() }}" value="{{ today.isoformat() }}" required></div>
+      <div><label>Durée</label><select name="weeks">{% for w in weeks %}<option value="{{ w }}">{{ w }} semaines</option>{% endfor %}</select></div></div>
+    <div data-for-delivery="inperson"><label>Adresse du cours</label><input name="address" maxlength="255" placeholder="Quartier, rue, point de repère"></div>
+    <label>Objectif <span class="muted small">(facultatif)</span></label><input name="objective" maxlength="255">
+    <button class="btn block">Envoyer la demande</button>
+    <p class="hint">L'enseignant a 48 h pour accepter. Vous payez ensuite par Wave, Orange Money ou Free Money.</p>
+  </form>
+  {% endif %}</div>
+  {% if current_user and current_user.id != t.id %}
+  <div class="card"><form method="post" action="{{ url_for('space.favorites') }}">{{ csrf() }}<input type="hidden" name="target_type" value="tutor"><input type="hidden" name="target_id" value="{{ t.id }}"><input type="hidden" name="next" value="{{ request.path }}">
+    <button class="btn light block">{{ '★ Retirer des favoris' if favorite else '☆ Ajouter aux favoris' }}</button></form>
+    <details class="box"><summary>Poser une question</summary>
+      <form method="post" action="{{ url_for('space.new_message') }}">{{ csrf() }}<input type="hidden" name="context_type" value="tutor"><input type="hidden" name="context_id" value="{{ t.id }}">
+        <textarea name="content" required maxlength="2000" placeholder="Votre question (sans numéro de téléphone ni email : les coordonnées sont masquées avant inscription)"></textarea><button class="btn sm">Envoyer</button></form></details>
+    <details class="box"><summary>Signaler ce profil</summary>
+      <form method="post" action="{{ url_for('space.report') }}">{{ csrf() }}<input type="hidden" name="target_type" value="profile"><input type="hidden" name="target_id" value="{{ t.id }}"><input type="hidden" name="next" value="{{ request.path }}">
+        <select name="reason">{% for code, name in report_reasons().items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</select>
+        <textarea name="description" maxlength="2000" placeholder="Décrivez la situation"></textarea><button class="btn danger sm">Signaler</button></form></details></div>
+  {% endif %}
+</aside>
+</div>
+{% endblock %}

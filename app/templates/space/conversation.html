@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Conversation{% endblock %}
+{% block content %}
+<div class="row between mb"><div><a class="back small" href="{{ url_for('space.messages') }}">← Messages</a><h2>{% for o in others %}{{ name(o) }}{{ ', ' if not loop.last }}{% endfor %}</h2><p class="small muted">{{ conv.subject }}</p></div>
+  <div class="row"><form method="post">{{ csrf() }}<button class="btn sm light" name="action" value="{{ 'unarchive' if part.archived else 'archive' }}">{{ 'Désarchiver' if part.archived else 'Archiver' }}</button></form>
+    <form method="post">{{ csrf() }}<button class="btn sm light" name="action" value="{{ 'unblock' if part.blocked else 'block' }}">{{ 'Débloquer' if part.blocked else 'Bloquer' }}</button></form></div></div>
+{% if not allowed %}<div class="alert info">Pour la sécurité de tous, les numéros de téléphone, emails et liens externes sont masqués tant qu'aucune inscription n'est confirmée (et toujours avec un mineur).</div>{% endif %}
+<div class="chat" id="chat">{% for m in msgs %}
+  {% if m.message_type == 'system' %}<div class="msg sys">{{ m.content }}</div>
+  {% else %}<div class="msg {{ 'me' if m.sender_id == current_user.id else 'them' }}">{% if m.deleted_at %}<em>Message supprimé</em>{% else %}{{ m.content }}{% endif %}
+    <div class="t">{% if m.sender_id != current_user.id and others | length > 1 %}{{ name(others | selectattr('id', 'equalto', m.sender_id) | first) }} · {% endif %}{{ m.sent_at | dt('%d/%m %H:%M') }}{% if m.sender_id == current_user.id and read_by_other and read_by_other >= m.sent_at %} · lu{% endif %}</div></div>{% endif %}
+{% endfor %}</div>
+{% if not part.blocked %}<form method="post" class="composer">{{ csrf() }}<input type="hidden" name="action" value="send"><textarea name="content" required maxlength="4000" placeholder="Votre message…"></textarea><button class="btn">Envoyer</button></form>{% endif %}
+{% endblock %}

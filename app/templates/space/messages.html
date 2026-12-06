@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, empty, avatar with context %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+{% call head("Messages") %}<a class="btn sm light" href="{{ url_for('space.messages', archives=0 if archived else 1) }}">{{ 'Boîte de réception' if archived else 'Archives' }}</a>{% endcall %}
+<div class="card">{% for r in rows %}{% set other = r.other %}
+<a class="list-item" href="{{ url_for('space.conversation', conversation_id=r.conv.id) }}">{{ avatar(name(other) if other else '?') }}
+  <span class="grow"><strong>{{ name(other) if other else 'Conversation' }}</strong>{% if r.others | length > 1 %} <span class="small muted">+{{ r.others | length - 1 }}</span>{% endif %}
+    <div class="small muted">{{ r.conv.subject }}{% if r.last %} — {{ (r.last.content or 'Message supprimé') | truncate(70) }}{% endif %}</div></span>
+  <span class="small muted nowrap">{{ r.conv.last_message_at | dt('%d/%m %H:%M') }}{% if r.unread %} <span class="dot">{{ r.unread }}</span>{% endif %}</span></a>
+{% else %}{{ empty('💬', "Aucune conversation. Contactez un enseignant depuis son profil.") }}{% endfor %}</div>
+{% endblock %}

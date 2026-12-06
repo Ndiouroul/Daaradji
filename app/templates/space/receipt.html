@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Reçu {{ r.pay.receipt_number }}{% endblock %}
+{% block content %}
+<div class="card medium"><div class="row between"><div class="brand"><img src="{{ url_for('static', filename='img/logo.jpg') }}" alt=""><span>DARRAJII-XAMXAM<small>Education Center</small></span></div><div class="right"><h2>Reçu</h2><span class="mono">{{ r.pay.receipt_number }}</span></div></div>
+  <dl class="kv mt"><dt>Date</dt><dd>{{ r.pay.confirmed_at | dt }}</dd><dt>Payeur</dt><dd>{{ current_user.display_name }}</dd><dt>Objet</dt><dd>{{ r.label }}</dd>
+    {% if r.enrollment %}<dt>Séances</dt><dd>{{ r.pay.sessions }} × {{ r.enrollment.unit_price | fcfa }}</dd>{% endif %}
+    <dt>Moyen</dt><dd>{{ r.method }}{% if r.pay.payer_phone %} ({{ r.pay.payer_phone | masked }}){% endif %}</dd><dt>Référence</dt><dd class="mono">{{ r.pay.reference }}</dd></dl>
+  <div class="total mt"><span>Total payé</span><span>{{ r.pay.amount | fcfa }}</span></div>
+  {% if r.pay.refunded_amount %}<p class="small mt">Remboursé : {{ r.pay.refunded_amount | fcfa }}</p>{% endif %}
+  <p class="mt no-print"><button class="btn sm light" data-print>Imprimer</button></p></div>
+{% endblock %}

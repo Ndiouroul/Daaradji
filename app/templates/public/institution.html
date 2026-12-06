@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import stars with context %}
+{% block title %}{{ pub.name or ins.name }}{% endblock %}
+{% block content %}
+<a class="back small" href="{{ url_for('public.institutions_list') }}">← Établissements</a>
+<div class="hero ins mt"><h1>{{ pub.name or ins.name }}</h1><p>{{ 'Centre de formation' if ins.kind == 'training_center' else 'Établissement scolaire' }} · 📍 {{ pub.commune }}, {{ pub.region }}</p>
+  <p>{{ stars(rating.avg) }} {{ rating.avg }} ({{ rating.count }} avis)</p></div>
+<div class="split"><div>
+  <div class="card"><h3>Présentation</h3><p>{{ pub.description | nl2br }}</p>{% if pub.programs_text %}<h4 class="mt">Programmes</h4><p>{{ pub.programs_text | nl2br }}</p>{% endif %}
+    <p>{% for c in pub.cycles or [] %}<span class="chip">{{ c | cycle }}</span>{% endfor %}</p></div>
+  <div class="section">Programmes et formations</div>
+  {% for o in offerings %}<a class="card link" href="{{ url_for('public.offering', offering_id=o.id) }}"><div class="row between"><strong>{{ o.title }}</strong><span class="price">{{ o.price | fcfa }}</span></div>
+    <div class="small muted">{{ o.subject | subject if o.subject else '' }} {{ o.class_code | cls if o.class_code else '' }} · {{ o.start_date | dt('%d/%m/%Y') }} → {{ o.end_date | dt('%d/%m/%Y') }} · {{ 'En ligne' if o.mode == 'online' else o.place }}{% if o.certification %} · 🏅 Certifiant{% endif %}</div></a>
+  {% else %}<p class="muted">Aucun programme publié.</p>{% endfor %}
+</div><aside><div class="card"><h3>Avis</h3>{% for r in rating.reviews[:8] %}<div class="rev top"><div><strong>{{ author_label(r) }}</strong> {{ stars(r.rating) }}<p class="small">{{ r.comment }}</p></div></div>{% else %}<p class="small muted">Pas encore d'avis.</p>{% endfor %}</div></aside></div>
+{% endblock %}

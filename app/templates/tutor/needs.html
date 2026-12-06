@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, empty with context %}
+{% block title %}Élèves qui cherchent{% endblock %}
+{% block content %}
+{{ head("Élèves qui cherchent un enseignant", "Correspondant à vos matières et niveaux — prénom et initiale uniquement.", back=url_for('tutor.home')) }}
+<div class="tabs"><a class="{{ 'on' if not subject }}" href="{{ url_for('tutor.needs') }}">Toutes</a>{% for s in current_user.profile.subjects or [] %}<a class="{{ 'on' if subject == s }}" href="{{ url_for('tutor.needs', subject=s) }}">{{ s | subject }}</a>{% endfor %}</div>
+<div class="grid g2">{% for n in rows %}<div class="card"><div class="row between"><strong>{{ n.name }}</strong><span class="chip">{{ n['class'] }}</span></div>
+  <p>{% for s in n.needs %}<span class="chip {{ 'need' if loop.first }}">{{ s | subject_icon }} {{ s | subject }}</span>{% endfor %}{% if n.spec %}<span class="chip spec">Votre spécialité</span>{% endif %}</p>
+  <div class="small">{{ n.goal }}</div>{% if n.note %}<p class="small muted">« {{ n.note }} »</p>{% endif %}
+  <div class="small muted">📍 {{ n.commune }}, {{ n.departement }}{% if n.proximity is not none %} · {{ PROX.get(n.proximity, '') }}{% endif %}{% if n.covers %} · <span class="badge success">Dans votre zone</span>{% endif %}</div>
+  <p class="hint mt">La famille vous contacte depuis votre profil ; ouvrez un groupe adapté pour être visible.</p></div>
+{% else %}<div>{{ empty('🎯', "Aucune demande ne correspond pour le moment.") }}</div>{% endfor %}</div>
+{% endblock %}

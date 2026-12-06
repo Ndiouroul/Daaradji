@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Comptes{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<form class="card row wrap" method="get"><input name="q" value="{{ q }}" placeholder="Email, pseudo ou nom"><select name="role"><option value="">Tous les profils</option>{% for k, l in account_roles.items() %}<option value="{{ k }}" {{ 'selected' if role == k }}>{{ l }}</option>{% endfor %}</select><button class="btn sm">Rechercher</button></form>
+<div class="card table-wrap"><table class="table"><thead><tr><th>Compte</th><th>Profil</th><th>État</th><th>Restrictions</th><th>Action</th></tr></thead><tbody>
+{% for u in rows %}<tr><td><strong>{{ u.display_name }}</strong><div class="small muted">{{ u.email }} · <span class="mono">{{ u.id }}</span> · {{ u.created_at | dt('%d/%m/%Y') }}</div></td><td>{{ account_roles.get(u.role, u.role) }}</td><td>{{ status('user', u.state) }}</td>
+  <td>{% for r in restrictions[u.id] if r.active %}<form method="post" action="{{ url_for('admin.moderation') }}" class="row small">{{ csrf() }}<input type="hidden" name="action" value="lift"><input type="hidden" name="tab" value="restrictions"><input type="hidden" name="restriction_id" value="{{ r.id }}">{{ r.kind }} <button class="btn sm ghost" title="Lever">✕</button></form>{% else %}—{% endfor %}</td>
+  <td>{% if has_any('admin', 'moderator') and u.id != current_user.id %}<form method="post" class="row">{{ csrf() }}<input type="hidden" name="user_id" value="{{ u.id }}"><input type="hidden" name="q" value="{{ q }}"><select name="state">{% for k, l in states.items() %}<option value="{{ k }}" {{ 'selected' if u.state == k }}>{{ l }}</option>{% endfor %}</select><input name="reason" maxlength="255" placeholder="Motif"><button class="btn sm">OK</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">Aucun compte.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

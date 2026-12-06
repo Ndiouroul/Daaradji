@@ -1,0 +1,165 @@
+# Ancienne pile (projet compose « daaradji ») conservée pour référence ; la pile actuelle est docker-compose.yml (projet « darrajii »).
+name: daaradji
+
+services:
+
+  # --- COUCHE SEEDING & INITIALISATION ---
+  daaradji_bootstrap:
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.bootstrap
+    restart: "no"
+    volumes:
+      - ./layers/bootstrap:/app
+    command: python main_bootstrap.py
+    env_file:
+      - .env
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: redpanda_broker:9092
+      POSTGRES_HOST: postgres
+      ARANGO_HOST: http://arango:8529
+      SEAWEED_ENDPOINT: http://seaweedfs:8333
+    depends_on:
+      daaradji_postgres:
+        condition: service_healthy
+      daaradji_arango:
+        condition: service_started
+      daaradji_redpanda:
+        condition: service_started
+      daaradji_seaweedfs:
+        condition: service_healthy
+
+  # --- COUCHE API INTERFACE ---
+  daaradji_api:
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.flask
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-5005}:5000"
+    volumes:
+      - ./layers/flask_app:/app
+      - ./storage:/app/storage
+    env_file:
+      - .env
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: redpanda_broker:9092
+      POSTGRES_HOST: postgres
+      ARANGO_HOST: http://arango:8529
+      MODEL_GENERATIVE_URL: http://model_generative:5001
+      MODEL_PREDICTION_URL: http://model_predictive:5002
+#      MODEL_RL_URL: http://model_rl:5004
+    command: gunicorn --worker-class gthread --workers 1 --threads 100 -b 0.0.0.0:5000 main_flask:app
+    depends_on:
+      daaradji_postgres:
+        condition: service_healthy
+      daaradji_arango:
+        condition: service_started
+      daaradji_redpanda:
+        condition: service_started
+
+  
+  # --- COUCHE TRAITEMENT TEMPS RÉEL ---
+  processing:
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.processing
+    restart: unless-stopped
+    command: python main_processing.py
+    volumes:
+      - ./layers/processing:/app
+      - processing_storage:/app/processed_files
+    env_file:
+      - .env
+    ports:
+      - "5317:05314"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: redpanda_broker:9092
+      POSTGRES_HOST: postgres
+      ARANGO_HOST: http://arango:8529
+      SEAWEED_ENDPOINT: http://seaweedfs:8333
+    depends_on:
+      daaradji_postgres:
+        condition: service_healthy
+      daaradji_arango:
+        condition: service_started
+      daaradji_redpanda:
+        condition: service_started
+
+  
+  # --- COUCHE BASES DE DONNÉES ---
+  daaradji_postgres:
+    image: timescale/timescaledb:latest-pg16
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "5436:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  daaradji_arango:
+    image: arangodb:3.12.5
+    restart: unless-stopped
+    environment:
+      ARANGO_ROOT_PASSWORD: ${ARANGO_ROOT_PASSWORD}
+    ports:
+      - "8533:8529"
+    volumes:
+      - arango_data:/var/lib/arangodb3
+
+  daaradji_seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    command:
+      - server
+      - -s3
+      - -s3.port=8333
+      - -s3.config=/etc/seaweedfs/s3.json
+      - -dir=/data
+      - -master.volumeSizeLimitMB=1024
+    ports:
+      - "${SEAWEED_S3_PORT:-8340}:8333"
+      - "${SEAWEED_MASTER_PORT:-9340}:9333"
+      - "${SEAWEED_FILER_PORT:-8895}:8888"
+    volumes:
+      - seaweed_data:/data
+      - ./seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9333/cluster/status >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+
+  # --- COUCHE BUS D'ÉVÉNEMENTS (REDPANDA) ---
+  daaradji_redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:latest
+    restart: unless-stopped
+    command:
+      - redpanda
+      - start
+      - --mode
+      - dev-container
+      - --set redpanda.auto_create_topics_enabled=true
+      - --kafka-addr
+      - internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr
+      - internal://redpanda_broker:9092,external://localhost:19092
+    volumes:
+      - redpanda_data:/var/lib/redpanda
+
+
+# --- VOLUMES NOMMÉS (PERSISTANTS) ---
+volumes:
+  postgres_data:
+  arango_data:
+  seaweed_data:
+  redpanda_data:
+  flask_storage:
+  processing_storage:

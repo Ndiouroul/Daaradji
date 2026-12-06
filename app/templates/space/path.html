@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf with context %}
+{% block title %}{{ p.title }}{% endblock %}
+{% block content %}
+{{ head(p.title, p.general_objective, back=url_for('space.progress')) }}
+<div class="card"><dl class="kv"><dt>Matières</dt><dd>{% for s in p.subjects or [] %}{{ s | subject }}{{ ', ' if not loop.last }}{% endfor %}</dd><dt>Rythme</dt><dd>{{ p.frequency or '—' }}</dd><dt>Durée estimée</dt><dd>{{ p.estimated_weeks or '—' }} semaines</dd><dt>Version</dt><dd>{{ p.version }}</dd></dl></div>
+{% for goal in p.goals %}<div class="card"><div class="row between"><h3>🎯 {{ goal.title }}</h3>{{ status('goal', goal.status) }}</div>{% if goal.target_date %}<p class="small muted">Objectif : {{ goal.target_date | dt('%d/%m/%Y') }}</p>{% endif %}
+  {% for it in p.items if it.goal_id == goal.id %}<form method="post" class="rev">{{ csrf() }}<input type="hidden" name="item_id" value="{{ it.id }}"><span>{{ '✅' if it.status == 'done' else '⬜' }} {{ it.title }}</span><button class="btn sm light">{{ 'Annuler' if it.status == 'done' else 'Fait' }}</button></form>{% endfor %}</div>{% endfor %}
+{% set loose = p.items | selectattr('goal_id', 'none') | list %}{% if loose %}<div class="card"><h3>Autres étapes</h3>{% for it in loose %}<form method="post" class="rev">{{ csrf() }}<input type="hidden" name="item_id" value="{{ it.id }}"><span>{{ '✅' if it.status == 'done' else '⬜' }} {{ it.title }}</span><button class="btn sm light">{{ 'Annuler' if it.status == 'done' else 'Fait' }}</button></form>{% endfor %}</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Audit{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="card table-wrap"><table class="table"><thead><tr><th>Date</th><th>Acteur</th><th>Action</th><th>Ressource</th><th>Détails</th></tr></thead><tbody>
+{% for a in rows %}<tr><td class="nowrap small">{{ a.created_at | dt }}</td><td class="small mono">{{ a.actor_type }} {{ a.actor_id or '' }}</td><td>{{ a.action }}</td><td class="small mono">{{ a.resource_type }} {{ a.resource_id }}</td>
+  <td class="small">{% if a.reason %}{{ a.reason }}{% endif %}{% if a.after %}<details><summary>données</summary><pre>{{ a.after | tojson(indent=1) }}</pre></details>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">Aucune entrée.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

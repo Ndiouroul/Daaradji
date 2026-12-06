@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, empty, avatar with context %}
+{% block title %}Groupes ouverts{% endblock %}
+{% block content %}
+{{ head("Groupes ouverts", "Cours en petit groupe (5 élèves au plus) : le tarif le plus accessible") }}
+<form class="card" method="get"><div class="fields">
+  <div><label>Niveau</label><select name="cycle"><option value="">Tous</option>{% for code, c in cycles.items() %}<option value="{{ code }}" {{ 'selected' if args.cycle == code or (not args.cycle and learner and learner.cycle == code) }}>{{ c[0] }}</option>{% endfor %}</select></div>
+  <div><label>Matière</label><select name="subject"><option value="">Toutes</option>{% for s in subjects %}<option value="{{ s.code }}" {{ 'selected' if args.subject == s.code }}>{{ s.name }}</option>{% endfor %}</select></div>
+  <div><label>Région</label><select name="region"><option value="">Toutes</option>{% for r in regions %}<option {{ 'selected' if args.region == r }}>{{ r }}</option>{% endfor %}</select></div>
+</div><button class="btn">Filtrer</button></form>
+<div class="grid g2">
+{% for grp in rows %}{% set t = tutors.get(grp.tutor_id) %}{% set taken = seats(grp) %}
+  <div class="card"><div class="row between"><strong>{{ grp.subject | subject_icon }} {{ grp.name }}</strong><span class="badge {{ 'muted' if taken >= grp.capacity else 'success' }}">{{ grp.capacity - taken }} place{{ 's' if grp.capacity - taken > 1 }}</span></div>
+    <div class="small muted">{{ grp.class_code | cls }} · {{ grp.subject | subject }} · {{ grp.days | days }} · {{ grp.time }} · {{ grp.minutes }} min</div>
+    <div class="small">{{ 'En ligne' if grp.mode == 'online' else '📍 ' ~ grp.commune ~ (' — ' ~ grp.place if grp.place else '') }}</div>
+    <div class="seats">{% for i in range(grp.capacity) %}<span class="{{ 'full' if i < taken }}">{{ '👤' if i < taken else '' }}</span>{% endfor %}</div>
+    {% if t %}<a class="list-item" href="{{ url_for('public.tutor', tutor_id=t.id) }}">{{ avatar(t.name, t.photo_key) }}<span class="grow"><strong>{{ t.name }}</strong><div class="small muted">★ {{ t.rating }} · {{ t.headline }}</div></span><span class="btn sm">Voir et rejoindre</span></a>{% endif %}
+  </div>
+{% else %}<div>{{ empty('👥', "Aucun groupe ouvert avec ces critères.") }}</div>{% endfor %}
+</div>
+{% endblock %}

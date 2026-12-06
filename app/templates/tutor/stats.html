@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head with context %}
+{% block title %}Statistiques{% endblock %}
+{% block content %}
+{{ head("Statistiques", "Sur les " ~ o.days ~ " derniers jours", back=url_for('tutor.home')) }}
+<div class="tabs">{% for d in [7, 30, 90, 365] %}<a class="{{ 'on' if o.days == d }}" href="{{ url_for('tutor.statistics', jours=d) }}">{{ d }} j</a>{% endfor %}</div>
+<div class="grid g4"><div class="stat bg-primary"><b>{{ o.lessons.get('completed', 0) }}</b>séances réalisées</div><div class="stat bg-success"><b>{{ o.earned | fcfa }}</b>revenus</div>
+  <div class="stat bg-secondary"><b>{{ o.learners }}</b>élèves</div><div class="stat bg-high"><b>{{ o.lessons.get('cancelled', 0) }}</b>annulations</div></div>
+<div class="grid g2 mt">{% for key, label in METRICS.items() %}{% set serie = o.series.get(key, {}) %}{% set peak = (serie.values() | max) if serie else 0 %}
+  <div class="card"><div class="row between"><h3>{{ label }}</h3><strong>{{ o.totals.get(key, 0) }}</strong></div>
+    {% if serie %}<div class="spark">{% for day, n in serie | dictsort %}<i class="h-{{ ((n / peak * 100) / 5) | round | int * 5 if peak else 0 }}" title="{{ day }} : {{ n }}"></i>{% endfor %}</div>{% else %}<p class="small muted">Aucune donnée.</p>{% endif %}</div>{% endfor %}</div>
+{% if o.by_formula %}<div class="card"><h3>Revenus par formule</h3>{% for code, amount in o.by_formula.items() %}<div class="rev"><span>{{ code | formula }}</span><strong>{{ amount | fcfa }}</strong></div>{% endfor %}</div>{% endif %}
+{% endblock %}

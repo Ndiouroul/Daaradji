@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf, locality, class_picker, needs_picker, bar, avatar with context %}
+{% block title %}Mon profil{% endblock %}
+{% block content %}
+{% set u = current_user %}
+{% call head("Mon profil", ACCOUNT_ROLES.get(u.role, 'Équipe DARRAJII-XAMXAM')) %}<a class="btn sm light" href="{{ url_for('auth.security') }}">🔒 Sécurité</a>{% endcall %}
+{% if missing %}<div class="alert warning">Pour activer votre compte, complétez : {{ missing | join(', ') }}.</div>{% endif %}
+<div class="card"><div class="row">{{ avatar(u.display_name, p.photo_key, 'lg') }}<div class="grow"><strong>{{ u.display_name }}</strong><div class="small muted">{{ u.email }} · @{{ u.pseudo }}</div>
+  <div class="small">Profil complété à {{ completion }} %</div>{{ bar(completion) }}</div></div></div>
+
+<div class="split"><div>
+<form class="card" method="post" enctype="multipart/form-data">{{ csrf() }}<input type="hidden" name="action" value="general"><h3>Informations générales</h3>
+  <div class="fields"><div><label>Prénom</label><input name="first_name" required maxlength="80" value="{{ u.first_name }}"></div>
+    <div><label>Nom</label><input name="last_name" maxlength="80" value="{{ u.last_name }}"></div>
+    <div><label>Téléphone</label><input name="phone" maxlength="20" value="{{ u.phone }}" placeholder="77 123 45 67"></div>
+    <div><label>Photo</label><input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></div></div>
+  {{ locality(regions, obj=p, communes=communes) }}
+  <button class="btn">Enregistrer</button></form>
+
+{% if u.role == 'learner' and learner %}
+<form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="learner"><input type="hidden" name="same_locality" value="1">
+  <input type="hidden" name="first_name" value="{{ learner.first_name }}"><input type="hidden" name="last_name" value="{{ learner.last_name }}"><input type="hidden" name="birth_year" value="{{ learner.birth_year }}">
+  <h3>Ma scolarité</h3>{{ class_picker(cycles, learner.class_code, need_cycles=need_cycles) }}
+  <div data-series class="hidden"><label>Série</label><select name="series"><option value="">—</option>{% for s in series %}<option value="{{ s.code }}" {{ 'selected' if learner.series == s.code }}>{{ s.name }}</option>{% endfor %}</select></div>
+  <div data-needs-wrap class="hidden">{{ needs_picker(subjects, learner.needs or [], (learner.needs or [''])[0], goals, learner.goal, learner.need_note) }}</div>
+  <label class="check"><input type="checkbox" name="needs_visible" value="1" {{ 'checked' if learner.needs_visible }}> <span>Montrer mes besoins (prénom et initiale seulement) aux enseignants de ma zone</span></label>
+  <button class="btn">Enregistrer</button></form>
+  {% if learner.is_minor %}<div class="card"><h3>Mon responsable légal</h3>
+    {% if learner.guardian_consent_at %}<p>✅ Autorisation donnée le {{ learner.guardian_consent_at | dt('%d/%m/%Y') }}.</p>
+    {% else %}<p class="warn">En attente de l'accord de ton responsable{% if learner.guardian_invite_email %} ({{ learner.guardian_invite_email }}){% endif %}.</p>
+      <form method="post">{{ csrf() }}<input type="hidden" name="action" value="guardian"><label>Email du responsable</label><input type="email" name="guardian_email" required maxlength="160"><button class="btn sm">Envoyer une nouvelle invitation</button></form>{% endif %}</div>{% endif %}
+{% endif %}
+
+{% if u.is_tutor %}
+<form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="tutor"><h3>Mon enseignement</h3>
+  <p class="hint">Toute modification de la présentation, des matières ou des niveaux repasse en vérification avant publication.</p>
+  <label>Profil</label><select name="tutor_kind">{% for k in tutor_kinds %}<option value="{{ k.code }}" {{ 'selected' if p.tutor_kind == k.code }}>{{ k.name }}</option>{% endfor %}</select>
+  <label>Titre affiché</label><input name="headline" maxlength="160" value="{{ p.headline }}" placeholder="Ex. : Professeur de mathématiques au lycée, 8 ans d'expérience">
+  <label>Présentation <span class="muted small">(80 caractères au moins ; aucune coordonnée)</span></label><textarea name="bio" maxlength="4000">{{ p.bio }}</textarea>
+  <label>Méthodes pédagogiques</label><textarea name="methods" maxlength="3000">{{ p.methods }}</textarea>
+  <label>Niveaux enseignés</label><div class="pick">{% for code, (cname, color, classes) in cycles.items() %}<label><input type="checkbox" name="cycles" value="{{ code }}" {{ 'checked' if code in (p.cycles or []) }}><span>{{ cname }}</span></label>{% endfor %}</div>
+  <label>Classes <span class="muted small">(facultatif : toutes les classes des niveaux cochés sinon)</span></label>
+  <div class="pick">{% for code, (cname, color, classes) in cycles.items() %}{% for k, short, label, exam in classes %}<label title="{{ label }}"><input type="checkbox" name="classes" value="{{ k }}" {{ 'checked' if k in (p.classes or []) }}><span>{{ short }}</span></label>{% endfor %}{% endfor %}</div>
+  <label>Spécialité</label><div class="pick subjects spec">{% for s in subjects %}<label><input type="radio" name="specialty" value="{{ s.code }}" {{ 'checked' if p.specialty == s.code }}><span><i>{{ (s.data or {}).get('icon', '📘') }}</i>{{ s.name }}</span></label>{% endfor %}</div>
+  <label>Autres matières</label><div class="pick subjects">{% for s in subjects %}<label><input type="checkbox" name="subjects" value="{{ s.code }}" {{ 'checked' if s.code in (p.subjects or []) and s.code != p.specialty }}><span><i>{{ (s.data or {}).get('icon', '📘') }}</i>{{ s.name }}</span></label>{% endfor %}</div>
+  <label>Années d'expérience</label><input type="number" name="experience_years" min="0" max="60" value="{{ p.experience_years or 0 }}">
+  <label>Départements où je me déplace ({{ p.region or 'choisissez votre région' }})</label><div class="pick">{% for d in departements %}<label><input type="checkbox" name="zones" value="{{ d }}" {{ 'checked' if d in (p.zones or []) }}><span>{{ d }}</span></label>{% endfor %}</div>
+  <label>Frais ou conditions de déplacement</label><input name="travel_note" maxlength="255" value="{{ p.travel_note }}" placeholder="Ex. : déplacement inclus dans la commune, 1 000 F au-delà">
+  <label>Formules proposées</label><div class="pick">{% for f in formulas %}<label><input type="checkbox" name="formulas" value="{{ f.code }}" {{ 'checked' if f.code in (p.formulas or []) }}><span>{{ f.icon }} {{ f.label }}</span></label>{% endfor %}</div>
+  <label>Langues</label><div class="pick">{% for l in languages %}<label><input type="checkbox" name="languages" value="{{ l.code }}" {{ 'checked' if l.code in (p.languages or ['fr']) }}><span>{{ l.name }}</span></label>{% endfor %}</div>
+  <button class="btn">Enregistrer</button></form>
+{% endif %}
+</div>
+<aside>
+{% if u.is_tutor %}
+  <div class="card"><h3>Vérification</h3><p>{{ status('profile', p.verification_status) }}</p>{% if p.verification_note %}<p class="small">{{ p.verification_note }}</p>{% endif %}
+    <a class="btn sm mt" href="{{ url_for('tutor.verification') }}">Diplômes et justificatifs</a></div>
+  <form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="payout"><h3>Versement de mes revenus</h3>
+    <select name="payout_method">{% for k, l in payout_methods.items() %}<option value="{{ k }}" {{ 'selected' if p.payout_method == k }}>{{ l }}</option>{% endfor %}</select>
+    <input name="payout_phone" maxlength="20" value="{{ p.payout_phone }}" placeholder="Numéro du compte mobile"><button class="btn sm">Enregistrer</button>
+    <p class="hint mt">Le numéro doit correspondre à l'opérateur choisi.</p></form>
+{% endif %}
+{% if institution %}<div class="card"><h3>{{ institution.name }}</h3><a class="btn sm" href="{{ url_for('institution.edit') }}">Fiche de l'établissement</a></div>{% endif %}
+  <div class="card"><h3>Mes données</h3><p class="small muted">Loi n° 2008-12 : accès, rectification, portabilité, suppression.</p>
+    <a class="btn sm light" href="{{ url_for('auth.export') }}">Télécharger mes données</a> <a class="btn sm light" href="{{ url_for('auth.security') }}#suppression">Supprimer mon compte</a></div>
+  <form class="card" method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="btn danger block">Se déconnecter</button></form>
+</aside></div>
+{% endblock %}

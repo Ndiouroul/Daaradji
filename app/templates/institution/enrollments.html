@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, empty with context %}
+{% block title %}Inscriptions{% endblock %}
+{% block content %}
+{{ head("Inscriptions", back=url_for('institution.home')) }}
+<div class="card table-wrap"><table class="table"><thead><tr><th>N°</th><th>Apprenant</th><th>Programme</th><th>Montant</th><th>Payé</th><th>Statut</th><th>Date</th></tr></thead><tbody>
+{% for e in rows %}<tr><td class="mono">{{ e.number }}</td><td>{{ e.learner.public_name }}</td><td>{{ e.offering.title if e.offering else (e.subject | subject) }}</td><td>{{ e.total_amount | fcfa }}</td><td>{{ e.sessions_paid }}/{{ e.sessions_total }}</td><td>{{ status('enrollment', e.status) }}</td><td class="nowrap">{{ e.created_at | dt('%d/%m/%Y') }}</td></tr>
+{% else %}<tr><td colspan="7">{{ empty('🧾', "Aucune inscription.") }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

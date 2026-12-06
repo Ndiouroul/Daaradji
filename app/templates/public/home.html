@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import tutor_card with context %}
+{% block title %}Accueil{% endblock %}
+{% block content %}
+<section class="landing">
+  <div class="logo"><img src="{{ url_for('static', filename='img/logo.jpg') }}" alt="DARRAJII-XAMXAM"></div>
+  <h1>DARRAJII-XAMXAM</h1>
+  <p>Des enseignants vérifiés, près de chez vous ou en ligne, de la maternelle au supérieur.</p>
+  <div class="levels">
+    <div class="level bg-elementary"><div class="e">🎒</div><strong>Élémentaire</strong><div class="small">CI → CM2 · CFEE</div></div>
+    <div class="level bg-middle"><div class="e">📐</div><strong>Moyen</strong><div class="small">6e → 3e · BFEM</div></div>
+    <div class="level bg-high"><div class="e">🎓</div><strong>Lycée</strong><div class="small">2nde → Tle · Bac</div></div>
+  </div>
+  {% if not current_user %}
+  <div class="row wrap center"><a class="btn secondary" href="{{ url_for('auth.signup') }}">Créer mon compte</a>
+    <a class="btn outline" href="{{ url_for('public.tutors') }}">Trouver un enseignant</a></div>
+  {% else %}<a class="btn secondary" href="{{ url_for('public.tutors') }}">Trouver un enseignant</a>{% endif %}
+</section>
+
+<div class="grid g3">
+  <a class="role bg-primary" href="{{ url_for('auth.signup', role='parent') }}"><div class="e">👨‍👩‍👧</div><strong>Parent</strong><div class="small">Inscrivez vos enfants, suivez leurs cours et leurs progrès.</div></a>
+  <a class="role bg-success" href="{{ url_for('auth.signup', role='learner') }}"><div class="e">🧑‍🎓</div><strong>Apprenant</strong><div class="small">Indique tes besoins, trouve ton enseignant, progresse.</div></a>
+  <a class="role bg-secondary" href="{{ url_for('auth.signup', role='tutor') }}"><div class="e">👩‍🏫</div><strong>Enseignant</strong><div class="small">Profil vérifié, élèves proches de chez vous, revenus suivis.</div></a>
+</div>
+
+<div class="split mt">
+  <div>
+    <div class="section">Formules et tarifs <a href="{{ url_for('public.pricing') }}">Détails →</a></div>
+    {% for f in formulas %}
+    <div class="card"><div class="row between"><div><strong>{{ f.icon }} {{ f.label }}</strong><div class="small muted">{{ f.minutes }} min · {{ f.per_week }} séance{{ 's' if f.per_week > 1 }}/semaine{% if f.max_learners %} · {{ f.max_learners }} élèves max{% endif %}</div>
+      {% if f.note %}<div class="small muted">{{ f.note }}</div>{% endif %}</div>
+      <div class="right"><strong class="price">{{ f.price | fcfa }}</strong><div class="small muted">par séance</div></div></div></div>
+    {% endfor %}
+    <div class="section">Matières</div>
+    <div class="card">{% for d in directory %}<a class="list-item" href="{{ url_for('public.tutors', subject=d.subject.code) }}"><span class="subj"><span class="ic">{{ (d.subject.data or {}).get('icon', '📘') }}</span></span>
+      <span class="grow"><strong>{{ d.subject.name }}</strong><span class="small muted"> · {{ d.tutors | length }} enseignant{{ 's' if d.tutors | length > 1 }}</span></span>{% if d.needs %}<span class="needtag">{{ d.needs }} demande{{ 's' if d.needs > 1 }}</span>{% endif %}</a>{% endfor %}
+      <a class="btn ghost sm" href="{{ url_for('public.directory') }}">Tout l'annuaire →</a></div>
+  </div>
+  <div>
+    <div class="section">Pourquoi DARRAJII-XAMXAM ?</div>
+    <div class="card">
+      <div class="feature"><span class="e">✅</span><div><strong>Enseignants vérifiés</strong><div class="small muted">Pièce d'identité, diplômes et expérience contrôlés par notre équipe avant toute publication.</div></div></div>
+      <div class="feature"><span class="e">📍</span><div><strong>Près de chez vous</strong><div class="small muted">Recherche par région, département et commune ; zones de déplacement de chaque enseignant.</div></div></div>
+      <div class="feature"><span class="e">💻</span><div><strong>Classe virtuelle</strong><div class="small muted">Tableau blanc, documents, audio et vidéo, quiz en direct.</div></div></div>
+      <div class="feature"><span class="e">📈</span><div><strong>Suivi des progrès</strong><div class="small muted">Évaluations, comptes rendus, parcours personnalisé et compétences acquises.</div></div></div>
+      <div class="feature"><span class="e">🛡️</span><div><strong>Protection des mineurs</strong><div class="small muted">Accord du responsable légal, coordonnées jamais partagées, parents associés aux échanges.</div></div></div>
+      <div class="feature"><span class="e">📱</span><div><strong>Paiement mobile</strong><div class="small muted">Wave, Orange Money, Free Money ; paiement libéré à l'enseignant après chaque séance réalisée.</div></div></div>
+    </div>
+    <a class="card link" href="{{ url_for('public.institutions_list') }}"><strong>🏫 Établissements et centres de formation</strong><div class="small muted">Programmes, stages intensifs, formations certifiantes.</div></a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Finance{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+{% macro who(id) %}{{ users[id].display_name if id and users.get(id) else '—' }}{% endmacro %}
+<div class="tabs">{% for k, l in [('payments', 'Paiements'), ('transfers', 'Virements à confirmer'), ('refunds', 'Remboursements'), ('payouts', 'Retraits')] %}<a class="{{ 'on' if tab == k }}" href="{{ url_for('admin.finance', tab=k) }}">{{ l }}</a>{% endfor %}</div>
+{% if tab == 'payments' %}
+<form class="card row" method="get"><input type="hidden" name="tab" value="payments"><select name="status"><option value="">Tous les statuts</option>{% for s in ['pending', 'succeeded', 'failed', 'expired', 'cancelled', 'partially_refunded', 'refunded'] %}<option value="{{ s }}" {{ 'selected' if request.args.status == s }}>{{ status('payment', s) | striptags }}</option>{% endfor %}</select><button class="btn sm">Filtrer</button></form>
+<div class="card table-wrap"><table class="table"><thead><tr><th>Date</th><th>Référence</th><th>Payeur</th><th>Objet</th><th>Montant</th><th>Commission</th><th>Moyen</th><th>Statut</th></tr></thead><tbody>
+{% for p in pays %}<tr><td class="nowrap">{{ p.created_at | dt('%d/%m %H:%M') }}</td><td class="mono">{{ p.reference }}</td><td>{{ who(p.payer_id) }}</td><td>{{ 'Abonnement' if p.purpose == 'plan' else p.sessions ~ ' séance(s)' }}</td><td class="nowrap">{{ p.amount | fcfa }}</td><td class="nowrap">{{ p.commission | fcfa }}</td><td>{{ METHODS.get(p.method, p.method) }}</td><td>{{ status('payment', p.status) }}{% if p.confirmation_source %} <span class="small muted">{{ p.confirmation_source }}</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">Aucun paiement.</td></tr>{% endfor %}</tbody></table></div>
+{% elif tab == 'transfers' %}
+{% for p in pays if p.method == 'transfer' and p.status == 'pending' %}<div class="card"><div class="row between"><strong>{{ p.reference }} — {{ p.amount | fcfa }}</strong><span class="small muted">{{ who(p.payer_id) }} · {{ p.created_at | dt }}</span></div>
+  {% if p.provider_reference %}<p class="small">Référence déclarée : <span class="mono">{{ p.provider_reference }}</span></p>{% endif %}
+  <form method="post" class="row wrap">{{ csrf() }}<input type="hidden" name="tab" value="transfers"><input type="hidden" name="payment_id" value="{{ p.id }}"><input name="bank_reference" maxlength="80" placeholder="Référence bancaire constatée"><input name="amount" inputmode="numeric" placeholder="Montant reçu"><button class="btn sm success" name="action" value="confirm_transfer">Confirmer la réception</button>
+    <input name="reason" maxlength="255" placeholder="Motif de rejet"><button class="btn sm danger" name="action" value="reject_transfer">Rejeter</button></form></div>
+{% else %}<div class="card"><p class="muted">Aucun virement en attente.</p></div>{% endfor %}
+{% elif tab == 'refunds' %}
+{% for r in refunds %}{% set p = refund_payments.get(r.id) %}<div class="card"><div class="row between"><strong>{{ r.number }} — {{ r.amount | fcfa }} ({{ r.sessions }} séance(s))</strong>{{ status('refund', r.status) }}</div>
+  <p class="small muted">Demandé par {{ who(r.requested_by_id) }} le {{ r.created_at | dt }} · paiement {{ p.reference if p else '' }} ({{ METHODS.get(p.method, p.method) if p else '' }})</p><p>{{ r.reason }}</p>
+  {% if r.status == 'requested' %}{% if r.requested_by_id == current_user.id %}<p class="small warn">Une autre personne doit traiter votre demande.</p>{% else %}<form method="post" class="row wrap">{{ csrf() }}<input type="hidden" name="action" value="refund"><input type="hidden" name="tab" value="refunds"><input type="hidden" name="refund_id" value="{{ r.id }}"><input name="provider_reference" maxlength="80" placeholder="Référence du remboursement opérateur"><input name="note" maxlength="255" placeholder="Note"><button class="btn sm success" name="decision" value="approve">Rembourser</button><button class="btn sm danger" name="decision" value="reject">Refuser</button></form>{% endif %}{% endif %}</div>
+{% else %}<div class="card"><p class="muted">Aucun remboursement.</p></div>{% endfor %}
+{% else %}
+{% for po in payouts %}<div class="card"><div class="row between"><strong>{{ po.reference }} — {{ po.amount | fcfa }}</strong>{{ status('payout', po.status) }}</div>
+  <p class="small muted">{{ who(po.user_id) }} · {{ po.method }} {{ po.phone | masked }} · {{ po.created_at | dt }}{% if po.provider_reference %} · réf. {{ po.provider_reference }}{% endif %}</p>{% if po.note %}<p class="small">{{ po.note }}</p>{% endif %}
+  {% if po.status in ('requested', 'approved') and po.user_id != current_user.id %}<form method="post" class="row wrap">{{ csrf() }}<input type="hidden" name="action" value="payout"><input type="hidden" name="tab" value="payouts"><input type="hidden" name="payout_id" value="{{ po.id }}"><input name="note" maxlength="255" placeholder="Note">
+    {% if po.status == 'requested' %}<button class="btn sm" name="op" value="approve">Approuver</button>{% else %}<input name="provider_reference" maxlength="80" placeholder="Référence de la transaction"><button class="btn sm success" name="op" value="sent">Marquer versé</button><button class="btn sm light" name="op" value="failed">Échec</button>{% endif %}
+    <button class="btn sm danger" name="op" value="reject">Rejeter</button></form>{% endif %}</div>
+{% else %}<div class="card"><p class="muted">Aucun retrait.</p></div>{% endfor %}
+{% endif %}
+{% endblock %}

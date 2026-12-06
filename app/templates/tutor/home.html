@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import lesson_row, bar, empty, csrf with context %}
+{% block title %}Espace enseignant{% endblock %}
+{% block content %}
+{% set u = current_user %}
+<div class="hero tutor"><h2>Bonjour {{ u.first_name }} 👋</h2>
+  <p>{{ status('profile', p.verification_status) }} {% if not verified %}— votre profil sera visible des familles après vérification.{% else %}— profil publié.{% endif %}</p>
+  <div class="row wrap mt"><a class="btn light sm" href="{{ url_for('tutor.availability') }}">🗓 Disponibilités</a><a class="btn light sm" href="{{ url_for('tutor.groups') }}">👥 Groupes</a>
+    <a class="btn light sm" href="{{ url_for('tutor.needs') }}">🎯 Demandes d'élèves</a>{% if verified %}<a class="btn light sm" href="{{ url_for('public.tutor', tutor_id=u.id) }}">👁 Mon profil public</a>{% endif %}</div></div>
+{% if missing or not verified %}<div class="card"><div class="row between"><strong>Profil complété à {{ completion }} %</strong><a class="btn sm" href="{{ url_for('tutor.verification') }}">Compléter</a></div>{{ bar(completion) }}
+  {% if missing %}<p class="small warn mt">Il manque : {{ missing | join(', ') }}.</p>{% endif %}{% if not has_grid %}<p class="small warn">Indiquez vos disponibilités : sans elles, aucune réservation n'est possible.</p>{% endif %}</div>{% endif %}
+<div class="grid g4">
+  <div class="stat bg-secondary"><b>{{ weekly.weekly | fcfa }}</b>revenus prévus / semaine</div>
+  <div class="stat bg-success"><b>{{ wallet.available | fcfa }}</b>disponible au retrait</div>
+  <div class="stat bg-primary"><b>{{ requests | length }}</b>demande{{ 's' if requests | length > 1 }} en attente</div>
+  <div class="stat bg-high"><b>{{ overview.learners }}</b>élève{{ 's' if overview.learners > 1 }}</div></div>
+<div class="split mt"><div>
+  {% if requests %}<div class="section">Demandes à traiter <a href="{{ url_for('tutor.requests_') }}">Toutes →</a></div>
+  <div class="card">{% for e in requests[:4] %}<div class="list-item"><span class="grow"><strong>{{ e.learner.public_name }}</strong> · {{ e.subject | subject }} · {{ e.formula_code | formula }}<div class="small muted">{{ e.days | days }} · {{ e.time }} · dès le {{ e.start_date | dt('%d/%m') }}</div></span><a class="btn sm" href="{{ url_for('tutor.requests_') }}">Répondre</a></div>{% endfor %}</div>{% endif %}
+  <div class="section">Prochaines séances <a href="{{ url_for('space.enrollments') }}">Calendrier →</a></div>
+  <div class="card">{% for les in upcoming %}{{ lesson_row(les, url_for('tutor.lesson', lesson_id=les.id)) }}{% else %}{{ empty('📅', "Aucune séance cette semaine.") }}{% endfor %}</div>
+  {% if needs %}<div class="section">Élèves qui cherchent un enseignant <a href="{{ url_for('tutor.needs') }}">Tous →</a></div>
+  <div class="card">{% for n in needs %}<div class="list-item"><span class="grow"><strong>{{ n.name }}</strong> · {{ n['class'] }}{% if n.spec %} <span class="chip spec">Votre spécialité</span>{% endif %}<div class="small muted">{% for s in n.needs %}{{ s | subject }}{{ ', ' if not loop.last }}{% endfor %} · {{ n.goal }} · 📍 {{ n.commune }}</div></span></div>{% endfor %}</div>{% endif %}
+</div><aside>
+  <div class="card"><a class="list-item" href="{{ url_for('tutor.evaluations') }}">📝 Évaluations {% if to_grade %}<span class="dot">{{ to_grade }}</span>{% endif %}</a>
+    <a class="list-item" href="{{ url_for('tutor.paths_list') }}">🧭 Parcours</a><a class="list-item" href="{{ url_for('tutor.resources_list') }}">📚 Ressources</a>
+    <a class="list-item" href="{{ url_for('tutor.history') }}">🕘 Historique des séances</a><a class="list-item" href="{{ url_for('tutor.earnings') }}">💰 Revenus et retraits</a>
+    <a class="list-item" href="{{ url_for('finance.accounting') }}">📒 Comptabilité</a><a class="list-item" href="{{ url_for('tutor.statistics') }}">📊 Statistiques</a>
+    <a class="list-item" href="{{ url_for('tutor.plan') }}">⭐ Abonnement</a><a class="list-item" href="{{ url_for('tutor.jobs') }}">🏫 Établissements</a>
+    <a class="list-item" href="{{ url_for('space.ai') }}">🤖 Assistant</a></div>
+  <div class="card"><h3>Ce mois</h3><dl class="kv"><dt>Séances réalisées</dt><dd>{{ overview.lessons.get('completed', 0) }}</dd><dt>Revenus (30 j)</dt><dd>{{ overview.earned | fcfa }}</dd>
+    <dt>En attente (délai de contestation)</dt><dd>{{ wallet.pending | fcfa }}</dd><dt>Vues du profil</dt><dd>{{ overview.totals.get('profile_view', 0) }}</dd></dl></div>
+</aside></div>
+{% endblock %}

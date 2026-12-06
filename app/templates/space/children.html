@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, csrf with context %}
+{% block title %}Mes enfants{% endblock %}
+{% block content %}
+{{ head("Mes enfants", back=url_for('space.home')) }}
+<div class="split"><div>
+<form class="card" method="post">{{ csrf() }}<h3>Ajouter un enfant</h3>
+  {% set lr = None %}{% set communes = [] %}{% include "space/_learner_form.html" %}
+  <label class="check"><input type="checkbox" name="guardian_consent" value="1" required> <span>Je certifie être le responsable légal de cet enfant et j'autorise son accompagnement scolaire sur DARRAJII-XAMXAM.</span></label>
+  <button class="btn">Ajouter</button></form>
+</div><aside><div class="card"><h3>Enfants suivis</h3>{% for lr in family %}<a class="list-item" href="{{ url_for('space.learner', learner_id=lr.id) }}"><span class="avatar bg-{{ lr.cycle }}">{{ lr.first_name | initials }}</span><span class="grow"><strong>{{ lr.display_name }}</strong><div class="small muted">{{ lr.class_code | cls }}</div></span></a>{% else %}<p class="muted small">Aucun enfant pour le moment.</p>{% endfor %}</div></aside></div>
+{% endblock %}

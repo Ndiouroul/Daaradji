@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import head, empty with context %}
+{% block title %}Annonces{% endblock %}
+{% block content %}
+{{ head("Annonces") }}
+{% for a in rows %}<div class="card"><div class="row between"><h3>{{ a.title }}</h3><span class="small muted">{{ a.created_at | dt('%d/%m/%Y') }}</span></div><p>{{ a.body | nl2br }}</p></div>
+{% else %}<div class="card">{{ empty('📣', "Aucune annonce de vos établissements ou groupes.") }}</div>{% endfor %}
+{% endblock %}
