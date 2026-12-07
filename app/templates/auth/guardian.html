@@ -6,4 +6,4 @@
 <p class="small muted">En acceptant, vous pourrez suivre ses cours, ses paiements, ses résultats et ses messages, et retirer votre autorisation à tout moment.</p>
 {% if not current_user %}<p class="mt">Connectez-vous avec un compte <strong>Parent</strong> utilisant l'adresse email invitée.</p>
   <a class="btn block" href="{{ url_for('auth.login', next=request.path) }}">Se connecter</a><a class="btn outline block" href="{{ url_for('auth.signup', role='parent') }}">Créer un compte parent</a>
-{% else %}<form method="post" class="row mt">{{ csrf() }}<button class="btn success" name="decision" value="accept">J'accepte</button><button class="btn danger" name="decision" value="refuse">Je refuse</button></form>{% endif %}</div>{% endblock %}
+{% else %}<form data-ajax method="post" class="row mt">{{ csrf() }}<button class="btn success" name="decision" value="accept">J'accepte</button><button class="btn danger" name="decision" value="refuse">Je refuse</button></form>{% endif %}</div>{% endblock %}

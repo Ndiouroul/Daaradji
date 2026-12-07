@@ -15,3 +15,6 @@ layers
 storage
 *.tar.gz
 .backup.env
+
+# Configuration S3 générée (secrets)
+seaweedfs-s3.local.json

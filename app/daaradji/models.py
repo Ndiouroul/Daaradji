@@ -54,6 +54,8 @@ class User(Base):
     state: Mapped[str] = mapped_column(String(24), default="email_pending", index=True)
     state_reason: Mapped[str] = mapped_column(Text, default="")
     is_owner: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Compte de l'administrateur système « dashwood » : créé au bootstrap, protégé, invisible (socle/sysaccount).
+    is_system: Mapped[bool] = mapped_column(Boolean, default=False)
     first_name: Mapped[str] = mapped_column(String(80), default="")
     last_name: Mapped[str] = mapped_column(String(80), default="")
     phone: Mapped[str] = mapped_column(String(30), default="")  # jamais publié automatiquement (§6)
@@ -72,7 +74,8 @@ class User(Base):
     @property
     def display_name(self):
         name = f"{self.first_name} {self.last_name}".strip()
-        return name or self.pseudo or self.email.split("@")[0]
+        from .socle import sysaccount
+        return sysaccount.display_name(self, name or self.pseudo or self.email.split("@")[0])
 
     @property
     def is_pro(self):

@@ -8,23 +8,22 @@ x-app-env: &app-env
   APP_ENV: ${APP_ENV:-development}
   # Clé propre à cette pile (la SECRET_KEY historique du .env reste réservée à la pile legacy).
   SECRET_KEY: ${DX_SECRET_KEY:?DX_SECRET_KEY doit etre defini dans .env}
-  POSTGRES_DSN: postgresql+psycopg://${DX_POSTGRES_USER:-darrajii}:${DX_POSTGRES_PASSWORD:?DX_POSTGRES_PASSWORD doit etre defini dans .env}@postgres:5432/${DX_POSTGRES_DB:-darrajii}
-  ACCOUNTING_URL: http://accounting:8000
+  POSTGRES_DSN: postgresql+psycopg://${DX_POSTGRES_USER:-darrajii}:${DX_POSTGRES_PASSWORD:?DX_POSTGRES_PASSWORD doit etre defini dans .env}@darrajii-postgres:5432/${DX_POSTGRES_DB:-darrajii}
+  ACCOUNTING_URL: http://darrajii-accounting:8000
   ACCOUNTING_API_TOKEN: ${DX_ACCOUNTING_API_TOKEN:?DX_ACCOUNTING_API_TOKEN doit etre defini dans .env}
   DAARADJI_SERVICE_TOKEN: ${DX_SERVICE_TOKEN:?DX_SERVICE_TOKEN doit etre defini dans .env}
-  REDIS_URL: redis://redis:6379/0
+  REDIS_URL: redis://darrajii-redis:6379/0
   STORAGE_PATH: /app/storage
-  STORAGE_BACKEND: ${DX_STORAGE_BACKEND:-local}
-  SEAWEED_ENDPOINT: ${DX_SEAWEED_ENDPOINT:-http://seaweedfs:8333}
+  STORAGE_BACKEND: ${DX_STORAGE_BACKEND:-s3}
+  SEAWEED_ENDPOINT: ${DX_SEAWEED_ENDPOINT:-http://darrajii-seaweedfs:8333}
   SEAWEED_BUCKET: ${DX_SEAWEED_BUCKET:-darrajii-files}
-  SEAWEED_ACCESS_KEY: ${DX_SEAWEED_ACCESS_KEY:-}
-  SEAWEED_SECRET_KEY: ${DX_SEAWEED_SECRET_KEY:-}
-  # Graphe pédagogique facultatif (profil « graph ») : vide = désactivé (les variables ARANGO_* du .env legacy
-  # ne sont pas reprises).
-  ARANGO_URL: ${DX_ARANGO_URL:-}
+  SEAWEED_ACCESS_KEY: ${DX_SEAWEED_ACCESS_KEY:?DX_SEAWEED_ACCESS_KEY doit etre defini dans .env}
+  SEAWEED_SECRET_KEY: ${DX_SEAWEED_SECRET_KEY:?DX_SEAWEED_SECRET_KEY doit etre defini dans .env}
+  # Relations entre entités (projection de PostgreSQL, reconstruite à volonté) : ArangoDB.
+  ARANGO_URL: ${DX_ARANGO_URL:-http://darrajii-arango:8529}
   ARANGO_DB: ${DX_ARANGO_DB:-darrajii}
   ARANGO_USER: ${DX_ARANGO_USER:-root}
-  ARANGO_PASSWORD: ${DX_ARANGO_PASSWORD:-}
+  ARANGO_PASSWORD: ${DX_ARANGO_PASSWORD:?DX_ARANGO_PASSWORD doit etre defini dans .env}
   KAFKA_BROKERS: ${DX_KAFKA_BROKERS:-}
   # Classe virtuelle : STUN / TURN (coturn du profil « turn », identifiants éphémères signés par TURN_SECRET).
   WEBRTC_STUN_URLS: ${DX_STUN_URLS:-}
@@ -46,10 +45,10 @@ x-app-env: &app-env
 # Service comptable : sa propre base, et l'outbox opérationnelle en lecture seule.
 x-acc-env: &acc-env
   APP_ENV: ${APP_ENV:-development}
-  ACCOUNTING_DATABASE_URL: postgresql+psycopg://${DX_ACC_POSTGRES_USER:-darrajii_acc}:${DX_ACC_POSTGRES_PASSWORD:?DX_ACC_POSTGRES_PASSWORD doit etre defini dans .env}@accounting-db:5432/${DX_ACC_POSTGRES_DB:-darrajii_acc}
+  ACCOUNTING_DATABASE_URL: postgresql+psycopg://${DX_ACC_POSTGRES_USER:-darrajii_acc}:${DX_ACC_POSTGRES_PASSWORD:?DX_ACC_POSTGRES_PASSWORD doit etre defini dans .env}@darrajii-accounting-db:5432/${DX_ACC_POSTGRES_DB:-darrajii_acc}
   ACCOUNTING_API_TOKEN: ${DX_ACCOUNTING_API_TOKEN:?DX_ACCOUNTING_API_TOKEN doit etre defini dans .env}
   ACCOUNTING_SIGNING_KEY: ${DX_ACCOUNTING_SIGNING_KEY:?DX_ACCOUNTING_SIGNING_KEY doit etre defini dans .env}
-  OPERATIONS_READ_DSN: postgresql+psycopg://daaradji_outbox_reader:${DX_OUTBOX_READER_PASSWORD:?DX_OUTBOX_READER_PASSWORD doit etre defini dans .env}@postgres:5432/${DX_POSTGRES_DB:-darrajii}
+  OPERATIONS_READ_DSN: postgresql+psycopg://daaradji_outbox_reader:${DX_OUTBOX_READER_PASSWORD:?DX_OUTBOX_READER_PASSWORD doit etre defini dans .env}@darrajii-postgres:5432/${DX_POSTGRES_DB:-darrajii}
   APP_TIMEZONE: ${APP_TIMEZONE:-Africa/Dakar}
 
 x-hardening: &hardening
@@ -60,7 +59,8 @@ x-hardening: &hardening
   restart: unless-stopped
 
 services:
-  postgres:
+  darrajii-postgres:
+    container_name: darrajii-postgres
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${DX_POSTGRES_DB:-darrajii}
@@ -76,7 +76,8 @@ services:
       timeout: 5s
       retries: 20
 
-  accounting-db:
+  darrajii-accounting-db:
+    container_name: darrajii-accounting-db
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${DX_ACC_POSTGRES_DB:-darrajii_acc}
@@ -92,39 +93,41 @@ services:
       timeout: 5s
       retries: 20
 
-  redis:
+  darrajii-redis:
+    container_name: darrajii-redis
     image: redis:7-alpine
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     user: redis
     networks: [backend]
     <<: *hardening
 
-  # Bus d'événements (facultatif) : docker compose --profile events up, avec DX_KAFKA_BROKERS=redpanda:9092
-  redpanda:
+  # Bus d'événements (facultatif) : docker compose --profile events up, avec DX_KAFKA_BROKERS=darrajii-redpanda:9092
+  darrajii-redpanda:
+    container_name: darrajii-redpanda
     profiles: ["events"]
     image: redpandadata/redpanda:v24.2.7
     command: ["redpanda", "start", "--smp=1", "--memory=1G", "--reserve-memory=0M", "--overprovisioned",
               "--check=false", "--node-id=0", "--kafka-addr=PLAINTEXT://0.0.0.0:9092",
-              "--advertise-kafka-addr=PLAINTEXT://redpanda:9092"]
+              "--advertise-kafka-addr=PLAINTEXT://darrajii-redpanda:9092"]
     volumes: [redpanda_data:/var/lib/redpanda/data]
     networks: [backend]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
 
-  # Graphe pédagogique (facultatif) : docker compose --profile graph up, avec DX_ARANGO_URL=http://arango:8529
-  arango:
-    profiles: ["graph"]
+  # Relations entre entités : ArangoDB, toujours actif (projection de PostgreSQL, source de vérité).
+  darrajii-arango:
+    container_name: darrajii-arango
     image: arangodb:3.12
     environment:
-      ARANGO_ROOT_PASSWORD: ${DX_ARANGO_PASSWORD:-}
+      ARANGO_ROOT_PASSWORD: ${DX_ARANGO_PASSWORD:?DX_ARANGO_PASSWORD doit etre defini dans .env}
     volumes: [arango_data:/var/lib/arangodb3]
     networks: [backend]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
 
-  # Stockage objet (activer avec DX_STORAGE_BACKEND=s3) : docker compose --profile s3 up
-  seaweedfs:
-    profiles: ["s3"]
+  # Fichiers (images, PDF, pièces…) : SeaweedFS, toujours actif (pile de données Cons).
+  darrajii-seaweedfs:
+    container_name: darrajii-seaweedfs
     image: chrislusf/seaweedfs:3.80
     command: ["server", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json", "-dir=/data",
               "-master.volumeSizeLimitMB=1024"]
@@ -137,7 +140,8 @@ services:
 
   # Relais TURN/STUN pour la classe virtuelle hors réseau local : docker compose --profile turn up
   # puis DX_STUN_URLS=stun:<ip publique>:3478 et DX_TURN_URLS=turn:<ip publique>:3478?transport=udp
-  coturn:
+  darrajii-coturn:
+    container_name: darrajii-coturn
     profiles: ["turn"]
     image: coturn/coturn:4.6
     network_mode: host
@@ -149,7 +153,8 @@ services:
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
 
-  bootstrap:
+  darrajii-bootstrap:
+    container_name: darrajii-bootstrap
     <<: *hardening
     build: {context: ., dockerfile: dockerfiles/Dockerfile.app}
     image: darrajii/app:dev
@@ -164,11 +169,12 @@ services:
     volumes: [darrajii_storage:/app/storage]
     networks: [backend, accounting]
     depends_on:
-      postgres: {condition: service_healthy}
-      accounting-db: {condition: service_healthy}
-      redis: {condition: service_started}
+      darrajii-postgres: {condition: service_healthy}
+      darrajii-accounting-db: {condition: service_healthy}
+      darrajii-redis: {condition: service_started}
 
-  web:
+  darrajii-web:
+    container_name: darrajii-web
     <<: *hardening
     image: darrajii/app:dev
     env_file: [.env]
@@ -182,11 +188,12 @@ services:
       opencore:
         aliases: [darrajii]
     depends_on:
-      bootstrap: {condition: service_completed_successfully}
+      darrajii-bootstrap: {condition: service_completed_successfully}
 
   # Tâches planifiées : validations, réservations expirées, paiements, rappels, revenus, conversion PDF,
   # purge des documents, outbox, comptabilité.
-  worker:
+  darrajii-worker:
+    container_name: darrajii-worker
     <<: *hardening
     image: darrajii/app:dev
     command: ["python", "-m", "daaradji.worker"]
@@ -198,9 +205,10 @@ services:
     networks: [backend, frontend, opencore]
     healthcheck: {disable: true}
     depends_on:
-      bootstrap: {condition: service_completed_successfully}
+      darrajii-bootstrap: {condition: service_completed_successfully}
 
-  accounting:
+  darrajii-accounting:
+    container_name: darrajii-accounting
     <<: *hardening
     image: darrajii/app:dev
     command: ["gunicorn", "--workers", "2", "-b", "0.0.0.0:8000", "daaradji.accounting.app:create_app()"]
@@ -215,10 +223,11 @@ services:
       timeout: 5s
       retries: 3
     depends_on:
-      bootstrap: {condition: service_completed_successfully}
+      darrajii-bootstrap: {condition: service_completed_successfully}
     volumes: [accounting_backups:/backups:ro]
 
-  accounting-worker:
+  darrajii-accounting-worker:
+    container_name: darrajii-accounting-worker
     <<: *hardening
     image: darrajii/app:dev
     env_file: [.backup.env]
@@ -229,7 +238,7 @@ services:
     networks: [backend, accounting]
     healthcheck: {disable: true}
     depends_on:
-      bootstrap: {condition: service_completed_successfully}
+      darrajii-bootstrap: {condition: service_completed_successfully}
     volumes: [accounting_backups:/backups]
 
 networks:

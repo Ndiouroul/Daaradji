@@ -1,14 +1,19 @@
 {% extends "base.html" %}
+{% from "socle/drawer.html" import drawer, drawer_button %}
 {% from "partials/macros.html" import csrf with context %}
 {% block title %}Référentiels{% endblock %}
 {% block content %}
 {% include "admin/_nav.html" %}
 <div class="tabs">{% for k, l in kinds.items() %}<a class="{{ 'on' if kind == k }}" href="{{ url_for('admin.referentials_page', kind=k) }}">{{ l }}</a>{% endfor %}</div>
-<div class="split"><div class="card">{% for e in rows %}<form method="post" class="rev">{{ csrf() }}<input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="id" value="{{ e.id }}">
+<div class="row" style="justify-content:flex-end;margin:8px 0">{{ drawer_button('d-ajouter', 'Ajouter', 'fa-plus', 'btn') }}</div>
+<div><div class="card">{% for e in rows %}<form method="post" class="rev">{{ csrf() }}<input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="id" value="{{ e.id }}">
   <span class="grow row">{% if kind == 'subject' %}<input name="icon" maxlength="4" value="{{ (e.data or {}).get('icon', '') }}" class="w-10">{% endif %}<input name="name" required maxlength="120" value="{{ e.name }}"><span class="small muted mono">{{ e.code }}</span>
     <input type="number" name="position" min="0" max="9999" value="{{ e.position }}" class="w-15"><select name="active"><option value="1" {{ 'selected' if e.active }}>Actif</option><option value="0" {{ 'selected' if not e.active }}>Inactif</option></select></span>
   {% if kind == 'subject' %}<details><summary class="small">Cycles</summary><div class="pick">{% for code, c in cycles.items() %}<label><input type="checkbox" name="cycles" value="{{ code }}" {{ 'checked' if code in (e.data or {}).get('cycles', []) }}><span>{{ c[0] }}</span></label>{% endfor %}</div></details>{% endif %}
   <button class="btn sm light">OK</button></form>{% else %}<p class="muted small">Aucune entrée.</p>{% endfor %}</div>
-<aside><form class="card" method="post">{{ csrf() }}<input type="hidden" name="kind" value="{{ kind }}"><h3>Ajouter</h3><input name="name" required maxlength="120" placeholder="Libellé"><input name="code" maxlength="40" placeholder="Code (facultatif)">
-  {% if kind == 'subject' %}<input name="icon" maxlength="4" placeholder="Icône"><div class="pick">{% for code, c in cycles.items() %}<label><input type="checkbox" name="cycles" value="{{ code }}"><span>{{ c[0] }}</span></label>{% endfor %}</div>{% endif %}<button class="btn sm">Ajouter</button></form></aside></div>
+</div>
+{% call drawer('d-ajouter', 'Ajouter : ' ~ kinds[kind], 'fa-plus', '') %}
+  <form data-ajax class="form" method="post">{{ csrf() }}<input type="hidden" name="kind" value="{{ kind }}"><input name="name" required maxlength="120" placeholder="Libellé"><input name="code" maxlength="40" placeholder="Code (facultatif)">
+  {% if kind == 'subject' %}<input name="icon" maxlength="4" placeholder="Icône"><div class="pick">{% for code, c in cycles.items() %}<label><input type="checkbox" name="cycles" value="{{ code }}"><span>{{ c[0] }}</span></label>{% endfor %}</div>{% endif %}<button class="btn block" type="submit">Ajouter</button></form>
+{% endcall %}
 {% endblock %}

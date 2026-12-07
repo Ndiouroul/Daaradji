@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/logo.jpg') }}">
 <link rel="manifest" href="{{ url_for('public.manifest') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/drawer.css') }}">
 {% block head %}{% endblock %}
 </head>
 <body>
@@ -37,7 +38,35 @@
       <a class="btn sm" href="{{ url_for('auth.signup') }}">S'inscrire</a>
     {% endif %}
   </nav>
-</div></header>
+  <button class="menu-toggle" id="nav-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span><span></span>{% if u and (unread_notifications or unread_messages) %}<i class="dot">{{ (unread_notifications or 0) + (unread_messages or 0) }}</i>{% endif %}</button>
+</div>
+{# Menu unique (mobile) : toutes les options derrière le bouton de droite. #}
+<div class="mobile-menu" id="mobile-menu" hidden>
+  {% if u %}
+  <div class="mm-user"><span class="user-avatar">{{ (u.first_name or u.pseudo or '?') | initials }}</span><span><strong>{{ u.first_name or u.pseudo }}</strong><small class="muted">@{{ u.pseudo }}</small></span></div>
+  <div class="mm-title">Mon espace</div>
+  {% if is_staff %}<a class="{{ 'on' if ep.startswith('admin.') }}" href="{{ url_for('admin.home') }}">🛡️ Administration</a>{% endif %}
+  <a class="{{ 'on' if ep == 'space.messages' }}" href="{{ url_for('space.messages') }}">💬 Messages{% if unread_messages %} <i class="dot">{{ unread_messages }}</i>{% endif %}</a>
+  <a class="{{ 'on' if ep == 'auth.profile' }}" href="{{ url_for('auth.profile') }}">👤 Mon profil</a>
+  <a class="{{ 'on' if ep == 'auth.notifications' }}" href="{{ url_for('auth.notifications') }}">🔔 Notifications{% if unread_notifications %} <i class="dot">{{ unread_notifications }}</i>{% endif %}</a>
+  {% if u.is_tutor %}<a class="{{ 'on' if ep.startswith('tutor.') }}" href="{{ url_for('tutor.home') }}">📊 Tableau de bord</a>
+  {% elif u.role in ('institution', 'training_center') %}<a class="{{ 'on' if ep.startswith('institution.') }}" href="{{ url_for('institution.home') }}">📊 Tableau de bord</a>
+  {% elif u.role %}<a class="{{ 'on' if ep.startswith('space.') and ep != 'space.messages' }}" href="{{ url_for('space.home') }}">📊 Tableau de bord</a>{% endif %}
+  {% endif %}
+  <div class="mm-title">DARRAJII-XAMXAM</div>
+  <a class="{{ 'on' if ep == 'public.home' }}" href="{{ url_for('public.home') }}">🏠 Accueil</a>
+  <a class="{{ 'on' if ep.startswith('public.tutor') }}" href="{{ url_for('public.tutors') }}">🔎 Enseignants</a>
+  <a class="{{ 'on' if ep == 'public.groups' }}" href="{{ url_for('public.groups') }}">👥 Groupes</a>
+  <a href="{{ url_for('public.library') }}">📚 Ressources</a>
+  <a href="{{ url_for('public.pricing') }}">🏷️ Tarifs</a>
+  {% if u %}
+  <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="mm-logout" type="submit">⎋ Se déconnecter</button></form>
+  {% else %}
+  <a href="{{ url_for('auth.login') }}">🔑 Connexion</a>
+  <a href="{{ url_for('auth.signup') }}">✍️ S'inscrire</a>
+  {% endif %}
+</div>
+</header>
 
 {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
 <div class="flashes">{% for cat, msg in messages %}<div class="alert {{ cat if cat in ('success','error','info','warning') else 'info' }}" role="status" data-autoclose>{{ msg }}<button class="close" type="button" aria-label="Fermer">×</button></div>{% endfor %}</div>
@@ -57,11 +86,11 @@
 {% if u and u.state == 'active' %}
 <nav class="tabbar no-print" aria-label="Navigation principale">
 {% if u.is_tutor %}
-  {% set tabs = [('tutor.home','🏠','Accueil'), ('tutor.requests_','📥','Demandes'), ('space.enrollments','📅','Cours'), ('space.messages','💬','Messages'), ('auth.profile','👤','Profil')] %}
+  {% set tabs = [('tutor.home','📊','Tableau de bord'), ('tutor.requests_','📥','Demandes'), ('space.enrollments','📅','Cours'), ('space.messages','💬','Messages'), ('auth.profile','👤','Profil')] %}
 {% elif u.role in ('institution', 'training_center') %}
-  {% set tabs = [('institution.home','🏫','Accueil'), ('institution.offerings','📚','Programmes'), ('institution.enrollments','🧾','Inscrits'), ('space.messages','💬','Messages'), ('auth.profile','👤','Profil')] %}
+  {% set tabs = [('institution.home','📊','Tableau de bord'), ('institution.offerings','📚','Programmes'), ('institution.enrollments','🧾','Inscrits'), ('space.messages','💬','Messages'), ('auth.profile','👤','Profil')] %}
 {% elif u.role %}
-  {% set tabs = [('space.home','🏠','Accueil'), ('public.tutors','🔎','Enseignants'), ('space.enrollments','📅','Cours'), ('space.progress','📈','Progrès'), ('space.messages','💬','Messages')] %}
+  {% set tabs = [('space.home','📊','Tableau de bord'), ('public.tutors','🔎','Enseignants'), ('space.enrollments','📅','Cours'), ('space.progress','📈','Progrès'), ('space.messages','💬','Messages')] %}
 {% else %}
   {% set tabs = [('admin.home','🛡️','Admin'), ('space.messages','💬','Messages'), ('auth.profile','👤','Profil')] %}
 {% endif %}
@@ -69,6 +98,11 @@
 </nav>
 {% endif %}
 <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/ajax-forms.js') }}" data-alert="alert" defer></script>
+<script src="{{ url_for('static', filename='js/password-toggle.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/drawer.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/invoice.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/territory.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

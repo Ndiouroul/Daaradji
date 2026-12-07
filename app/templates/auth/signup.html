@@ -4,7 +4,7 @@
 {% block content %}
 <div class="medium">
 <div class="tc"><img class="brand-logo" src="{{ url_for('static', filename='img/logo.jpg') }}" alt=""><h1>Créer mon compte</h1><p class="muted">Un seul formulaire, puis un lien de vérification par email.</p></div>
-<form method="post" class="card mt" data-signup>{{ csrf() }}
+<form data-ajax method="post" class="card mt" data-signup>{{ csrf() }}
   <div class="label">Je suis…</div>
   <div class="seg">{% for code, label in roles.items() %}<label><input type="radio" name="role" value="{{ code }}" {{ 'checked' if role == code }} required><span>{{ {'learner':'🧑‍🎓','parent':'👨‍👩‍👧','tutor':'👩‍🏫','institution':'🏫','training_center':'🏢'}[code] }} {{ label }}</span></label>{% endfor %}</div>
 

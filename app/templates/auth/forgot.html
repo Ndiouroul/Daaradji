@@ -1,5 +1,5 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import csrf with context %}
 {% block title %}{{ 'Nouveau lien' if resend else 'Mot de passe oublié' }}{% endblock %}
-{% block content %}<form class="card narrow" method="post">{{ csrf() }}<h2>{{ 'Recevoir un nouveau lien de vérification' if resend else 'Mot de passe oublié' }}</h2>
+{% block content %}<form data-ajax class="card narrow" method="post">{{ csrf() }}<h2>{{ 'Recevoir un nouveau lien de vérification' if resend else 'Mot de passe oublié' }}</h2>
 <label>Email ou nom d'utilisateur</label><input name="identifier" required maxlength="160"><button class="btn block">Envoyer le lien</button></form>{% endblock %}

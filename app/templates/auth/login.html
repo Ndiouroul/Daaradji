@@ -3,8 +3,8 @@
 {% block title %}Connexion{% endblock %}
 {% block content %}
 <div class="card narrow"><div class="tc"><img class="brand-logo" src="{{ url_for('static', filename='img/logo.jpg') }}" alt=""><h1>Connexion</h1><p class="muted">Heureux de vous revoir !</p></div>
-<form method="post" class="mt">{{ csrf() }}<input type="hidden" name="next" value="{{ next }}">
-  <label>Email ou nom d'utilisateur</label><input name="identifier" required autocomplete="username" maxlength="160" autofocus>
+<form data-ajax method="post" class="mt">{{ csrf() }}<input type="hidden" name="next" value="{{ next }}">
+  <label>Nom d'utilisateur</label><input name="identifier" required autocomplete="username" maxlength="160" autofocus>
   <label>Mot de passe</label><input type="password" name="password" required autocomplete="current-password">
   <button class="btn block">Se connecter</button></form>
 <p class="tc small"><a href="{{ url_for('auth.forgot') }}">Mot de passe oublié ?</a> · <a href="{{ url_for('auth.resend') }}">Renvoyer le lien de vérification</a></p>

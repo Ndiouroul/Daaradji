@@ -22,15 +22,14 @@ docker compose up -d --build                    # projet compose « darrajii »,
 
 docker compose --profile turn up -d     # coturn (+ DX_STUN_URLS / DX_TURN_URLS) : classe virtuelle hors réseau local
 docker compose --profile events up -d   # Redpanda (+ DX_KAFKA_BROKERS=redpanda:9092)
-docker compose --profile graph up -d    # ArangoDB (+ DX_ARANGO_URL=http://arango:8529) : graphe pédagogique
-docker compose --profile s3 up -d       # SeaweedFS (DX_STORAGE_BACKEND=s3, seaweedfs-s3.local.json)
+# SeaweedFS et ArangoDB sont toujours actifs (pile de données Cons, readme_cons §35).
 ```
 
 ### Données de démonstration (hors production)
 
 Deux façons de les charger :
 - au premier démarrage, avec `SEED_DEMO=true` **et** `DEMO_PASSWORD` ;
-- à tout moment, avec `docker compose run --rm web flask --app wsgi:app daaradji seed`.
+- à tout moment, avec `docker compose run --rm darrajii-web flask --app wsgi:app daaradji seed`.
 
 Comptes créés (`@demo.darrajii.sn`) :
 

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import csrf with context %}
 {% block title %}Nouveau mot de passe{% endblock %}
-{% block content %}<form class="card narrow" method="post">{{ csrf() }}<h2>Nouveau mot de passe</h2>
+{% block content %}<form data-ajax class="card narrow" method="post">{{ csrf() }}<h2>Nouveau mot de passe</h2>
 <label>Mot de passe</label><input type="password" name="password" required minlength="10" autocomplete="new-password">
 <label>Confirmation</label><input type="password" name="password2" required minlength="10" autocomplete="new-password"><button class="btn block">Enregistrer</button></form>{% endblock %}

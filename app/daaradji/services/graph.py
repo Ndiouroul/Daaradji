@@ -1,115 +1,79 @@
-"""Graphe pédagogique (README §10.1, ArangoDB) — projection FACULTATIVE, reconstruite depuis l'outbox.
+"""Relations Daaradji projetées dans ArangoDB (pile de données Cons : PostgreSQL + ArangoDB + SeaweedFS).
 
-PostgreSQL reste la source de vérité. Le graphe relie apprenants, enseignants, matières, compétences et
-inscriptions pour les recommandations et analyses ; il peut être supprimé et reconstruit à tout moment
-(curseur remis à zéro). Sans ARANGO_URL, la synchronisation est simplement désactivée.
-
-Aucune donnée d'identité n'y est copiée : uniquement des identifiants techniques, classes, matières, niveaux de
-maîtrise.
+PostgreSQL reste la source de vérité ; ArangoDB reçoit une **projection des relations** entre entités, réconciliée
+par le worker (socle.graph). Elle peut être reconstruite à tout moment (`rebuild`). Seuls des identifiants et des
+attributs non sensibles sont copiés : jamais d'e-mail, de téléphone, de nom de personne, de secret ni de montant
+de paiement.
 """
-import logging
-
-from flask import current_app
-from sqlalchemy import select
-
 from ..db import Session
-from ..models import Counter, OutboxEvent
+from ..models import (
+    Assessment, AssessmentAssignment, CurriculumNode, CurriculumVersion, Enrollment, Institution,
+    InstitutionMember, Learner, LearningPath, Lesson, LessonParticipant, Offering,
+    Plan, ProSubscription, Resource, SkillMastery, SkillPrerequisite, TutorGroup,
+    User)
+from ..socle import graph as g
+from ..socle.graph import Edge as E, Vertex as V
 
-log = logging.getLogger("daaradji.graph")
-CURSOR = "graph_cursor"
-VERTICES = ("learners", "tutors", "subjects", "skills", "enrollments")
-EDGES = ("enrolled_in", "taught_by", "about", "masters")
+GRAPH = "daaradji"
 
+VERTICES = [
+    V("users", User, ('role', 'state')),
+    V("learners", Learner, ('cycle', 'class_code', 'series')),
+    V("institutions", Institution, ('kind', 'slug', 'name', 'region', 'commune', 'status')),
+    V("groups", TutorGroup, ('name', 'subject', 'class_code', 'mode', 'status')),
+    V("offerings", Offering, ('kind', 'title', 'subject', 'class_code', 'mode', 'status')),
+    V("enrollments", Enrollment, ('number', 'formula_code', 'subject', 'class_code', 'mode', 'start_date')),
+    V("lessons", Lesson, ('number', 'subject', 'class_code', 'start_at', 'mode', 'status')),
+    V("curricula", CurriculumVersion, ('number', 'status')),
+    V("skills", CurriculumNode, ('kind', 'code', 'name', 'active')),
+    V("resources", Resource, ('title', 'kind', 'subject', 'class_code', 'visibility', 'status')),
+    V("assessments", Assessment, ('title', 'kind', 'subject', 'class_code', 'status')),
+    V("paths", LearningPath, ('title', 'status')),
+    V("plans", Plan, ('code', 'name', 'audience', 'active')),
+]
 
-def _db():
-    c = current_app.config
-    if not c.get("ARANGO_URL"):
-        return None
-    from arango import ArangoClient
-    client = ArangoClient(hosts=c["ARANGO_URL"])
-    sys_db = client.db("_system", username=c.get("ARANGO_USER") or "root", password=c.get("ARANGO_PASSWORD") or "")
-    name = c.get("ARANGO_DB") or "daaradji"
-    if not sys_db.has_database(name):
-        sys_db.create_database(name)
-    db = client.db(name, username=c.get("ARANGO_USER") or "root", password=c.get("ARANGO_PASSWORD") or "")
-    for v in VERTICES:
-        if not db.has_collection(v):
-            db.create_collection(v)
-    for e in EDGES:
-        if not db.has_collection(e):
-            db.create_collection(e, edge=True)
-    return db
-
-
-def _cursor():
-    c = Session.get(Counter, CURSOR)
-    if c is None:
-        c = Counter(name=CURSOR, value=0)
-        Session.add(c)
-        Session.flush()
-    return c
-
-
-def _key(value):
-    return "".join(ch for ch in str(value) if ch.isalnum() or ch in "_-")[:60] or "x"
-
-
-def _upsert(db, coll, key, doc):
-    db.collection(coll).insert({"_key": _key(key), **doc}, overwrite=True)
-
-
-def _edge(db, coll, a, b, doc=None):
-    key = _key(f"{a.split('/')[-1]}-{b.split('/')[-1]}")
-    db.collection(coll).insert({"_key": key, "_from": a, "_to": b, **(doc or {})}, overwrite=True)
-
-
-def apply(db, ev):
-    p = ev.payload or {}
-    t = ev.event_type
-    if t == "booking.created":
-        enr = f"enrollments/{_key(ev.entity_id)}"
-        _upsert(db, "enrollments", ev.entity_id, {"formula": p.get("formula", ""), "subject": p.get("subject", "")})
-        if p.get("learner_id"):
-            _upsert(db, "learners", p["learner_id"], {})
-            _edge(db, "enrolled_in", f"learners/{_key(p['learner_id'])}", enr)
-        if p.get("tutor_id"):
-            _upsert(db, "tutors", p["tutor_id"], {})
-            _edge(db, "taught_by", enr, f"tutors/{_key(p['tutor_id'])}")
-        if p.get("subject"):
-            _upsert(db, "subjects", p["subject"], {})
-            _edge(db, "about", enr, f"subjects/{_key(p['subject'])}")
-    elif t == "learner.updated":
-        _upsert(db, "learners", ev.entity_id, {"class": p.get("class_code", ""), "needs": p.get("needs", [])})
-    elif t == "lesson.report_written":
-        for sk in p.get("skills") or []:
-            _upsert(db, "skills", sk, {})
-    elif t == "assessment.submitted" and p.get("learner_id"):
-        _upsert(db, "learners", p["learner_id"], {"last_score": p.get("score_pct")})
+EDGES = [
+    E("is_user", Learner, "learners", "id", "users", "user_id", ()),
+    E("guardian_of", Learner, "users", "guardian_id", "learners", "id", ()),
+    E("owns", Institution, "users", "owner_id", "institutions", "id", ()),
+    E("member_of", InstitutionMember, "users", "user_id", "institutions", "institution_id", ('role', 'status')),
+    E("leads", TutorGroup, "users", "tutor_id", "groups", "id", ()),
+    E("group_of", TutorGroup, "groups", "id", "institutions", "institution_id", ()),
+    E("offers", Offering, "users", "tutor_id", "offerings", "id", ()),
+    E("offering_of", Offering, "offerings", "id", "institutions", "institution_id", ()),
+    E("enrolled_in", Enrollment, "learners", "learner_id", "enrollments", "id", ()),
+    E("taught_by", Enrollment, "enrollments", "id", "users", "tutor_id", ()),
+    E("enrollment_group", Enrollment, "enrollments", "id", "groups", "group_id", ()),
+    E("enrollment_offering", Enrollment, "enrollments", "id", "offerings", "offering_id", ()),
+    E("lesson_of", Lesson, "lessons", "id", "enrollments", "enrollment_id", ()),
+    E("lesson_group", Lesson, "lessons", "id", "groups", "group_id", ()),
+    E("attends", LessonParticipant, "learners", "learner_id", "lessons", "lesson_id", ('attendance', 'status')),
+    E("in_curriculum", CurriculumNode, "skills", "id", "curricula", "version_id", ()),
+    E("child_of", CurriculumNode, "skills", "id", "skills", "parent_id", ()),
+    E("requires", SkillPrerequisite, "skills", "skill_id", "skills", "prerequisite_id", ()),
+    E("masters", SkillMastery, "learners", "learner_id", "skills", "skill_id", ('level', 'attempts')),
+    E("authored", Resource, "users", "owner_id", "resources", "id", ()),
+    E("assigned", AssessmentAssignment, "assessments", "assessment_id", "learners", "learner_id", ('status',)),
+    E("follows", LearningPath, "learners", "learner_id", "paths", "id", ()),
+    E("subscribed", ProSubscription, "users", "user_id", "plans", "plan_id", ('status', 'starts_at', 'ends_at')),
+]
 
 
-def sync(batch=500):
-    db = _db()
-    if db is None:
-        return "disabled"
-    cur = _cursor()
-    rows = Session.scalars(select(OutboxEvent).where(OutboxEvent.seq > cur.value)
-                           .order_by(OutboxEvent.seq).limit(batch)).all()
-    for ev in rows:
-        try:
-            apply(db, ev)
-        except Exception:
-            log.exception("Projection du graphe interrompue à l'événement %s", ev.seq)
-            break
-        cur.value = ev.seq
-    return len(rows)
+def sync():
+    return g.scheduled(Session, GRAPH, VERTICES, EDGES)
 
 
 def rebuild():
-    """Supprime la projection et la reconstruit depuis le début de l'outbox."""
-    db = _db()
-    if db is None:
-        return "disabled"
-    for coll in VERTICES + EDGES:
-        db.collection(coll).truncate()
-    _cursor().value = 0
-    return sync(batch=100000)
+    return g.rebuild(Session, GRAPH, VERTICES, EDGES)
+
+
+def stats():
+    return g.stats(VERTICES, EDGES)
+
+
+def neighbors(collection, key, depth=1):
+    return g.neighbors(GRAPH, f"{collection}/{g.key(key)}", depth)
+
+
+def export(dest_dir):
+    return g.export(dest_dir, VERTICES, EDGES)

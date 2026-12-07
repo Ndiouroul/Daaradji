@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import csrf with context %}
 {% block title %}Activation{% endblock %}
-{% block content %}<form class="card narrow" method="post">{{ csrf() }}<h2>Activer votre compte</h2><p class="muted">{{ email }}</p>
+{% block content %}<form data-ajax class="card narrow" method="post">{{ csrf() }}<h2>Activer votre compte</h2><p class="muted">{{ email }}</p>
 <label>Nom d'utilisateur</label><input name="pseudo" required maxlength="30" pattern="[A-Za-z0-9._-]{3,30}">
 <label>Téléphone <span class="muted small">(facultatif)</span></label><input name="phone" maxlength="20">
 <label>Mot de passe</label><input type="password" name="password" required minlength="10" autocomplete="new-password">

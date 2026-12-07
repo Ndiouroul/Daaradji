@@ -1,11 +1,15 @@
 {% extends "base.html" %}
+{% from "socle/drawer.html" import drawer, drawer_button %}
 {% from "partials/macros.html" import head, csrf, empty with context %}
 {% block title %}Parcours{% endblock %}
 {% block content %}
-{{ head("Parcours pédagogiques", back=url_for('tutor.home')) }}
-<div class="split"><div class="card">{% for p in rows %}<a class="list-item" href="{{ url_for('tutor.path', path_id=p.id) }}"><span class="grow"><strong>{{ p.title }}</strong><div class="small muted">{{ p.general_objective | truncate(90) }} · v{{ p.version }}</div></span>{{ status('path', p.status) }}</a>{% else %}{{ empty('🧭', "Aucun parcours.") }}{% endfor %}</div>
-<aside><form class="card" method="post">{{ csrf() }}<h3>Nouveau parcours</h3>
+{% call head("Parcours pédagogiques", back=url_for('tutor.home')) %}{{ drawer_button('d-parcours', 'Nouveau parcours', 'fa-route', 'btn') }}{% endcall %}
+<div><div class="card">{% for p in rows %}<a class="list-item" href="{{ url_for('tutor.path', path_id=p.id) }}"><span class="grow"><strong>{{ p.title }}</strong><div class="small muted">{{ p.general_objective | truncate(90) }} · v{{ p.version }}</div></span>{{ status('path', p.status) }}</a>{% else %}{{ empty('🧭', "Aucun parcours.") }}{% endfor %}</div>
+</div>
+{% call drawer('d-parcours', 'Nouveau parcours', 'fa-route', '') %}
+  <form data-ajax class="form" method="post">{{ csrf() }}
   <select name="learner_id" required>{% for lr in learners %}<option value="{{ lr.id }}">{{ lr.public_name }} ({{ lr.class_code | cls }})</option>{% else %}<option value="">Aucun apprenant</option>{% endfor %}</select>
   <input name="title" required maxlength="160" placeholder="Titre"><textarea name="general_objective" maxlength="2000" placeholder="Objectif général"></textarea>
-  <input name="frequency" maxlength="80" placeholder="Rythme (ex. 3 séances / semaine)"><input type="number" name="estimated_weeks" min="0" max="104" placeholder="Durée estimée (semaines)"><button class="btn sm">Créer</button></form></aside></div>
+  <input name="frequency" maxlength="80" placeholder="Rythme (ex. 3 séances / semaine)"><input type="number" name="estimated_weeks" min="0" max="104" placeholder="Durée estimée (semaines)"><button class="btn block" type="submit">Créer</button></form>
+{% endcall %}
 {% endblock %}

@@ -1,10 +1,14 @@
 {% extends "base.html" %}
+{% from "socle/drawer.html" import drawer, drawer_button %}
 {% from "partials/macros.html" import head, csrf with context %}
 {% block title %}Personnel{% endblock %}
 {% block content %}
-{{ head("Personnel et rôles", back=url_for('institution.home')) }}
-<div class="split"><div class="card">{% for m in members %}<div class="list-item"><span class="grow"><strong>{{ m.user.display_name if m.user else '—' }}</strong><div class="small muted">{{ ROLES.get(m.role, m.role) }}</div></span>{{ status('member', m.status) }}
+{% call head("Personnel et rôles", back=url_for('institution.home')) %}{{ drawer_button('d-inviter', 'Inviter', 'fa-user-plus', 'btn') }}{% endcall %}
+<div><div class="card">{% for m in members %}<div class="list-item"><span class="grow"><strong>{{ m.user.display_name if m.user else '—' }}</strong><div class="small muted">{{ ROLES.get(m.role, m.role) }}</div></span>{{ status('member', m.status) }}
   {% if m.user_id != current_user.id %}<form method="post" data-confirm="Retirer l'accès de ce membre ?">{{ csrf() }}<input type="hidden" name="action" value="revoke"><input type="hidden" name="member_id" value="{{ m.id }}"><button class="btn sm ghost">Retirer</button></form>{% endif %}</div>{% endfor %}</div>
-<aside><form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="invite"><h3>Inviter</h3><input type="email" name="email" required maxlength="254" placeholder="Email du compte">
-  <select name="role">{% for k, l in ROLES.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select><button class="btn sm">Inviter</button><p class="hint">La personne accepte l'invitation depuis son espace.</p></form></aside></div>
+</div>
+{% call drawer('d-inviter', 'Inviter un membre', 'fa-user-plus', "La personne accepte l'invitation depuis son espace.") %}
+  <form data-ajax class="form" method="post">{{ csrf() }}<input type="hidden" name="action" value="invite"><input type="email" name="email" required maxlength="254" placeholder="Email du compte">
+  <select name="role">{% for k, l in ROLES.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select><button class="btn block" type="submit">Inviter</button><p class="hint">La personne accepte l'invitation depuis son espace.</p></form>
+{% endcall %}
 {% endblock %}

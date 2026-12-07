@@ -402,7 +402,7 @@ def observability():
     need("admin", "support")
     from ..services import platform
     if request.method == "POST":
-        if not access.has_role(g.user, "admin"):
+        if not g.user.is_system:  # sauvegardes : administrateur système (dashwood) uniquement
             abort(403)
         platform.request_action(g.user, request.form.get("action", ""), request.form.get("name", ""))
         flash("Demande transmise au worker de sauvegarde.", "success")
@@ -411,7 +411,7 @@ def observability():
     api = Session.execute(select(ApiRequestLog.status_code, func.count(), func.avg(ApiRequestLog.duration_ms))
                           .where(ApiRequestLog.created_at >= since).group_by(ApiRequestLog.status_code)).all()
     vstats = Session.execute(select(ValidationRequest.status, func.count()).group_by(ValidationRequest.status)).all()
-    return render("admin/observability.html", backups=platform.overview(), can_run_backups=access.has_role(g.user, "admin"), acc_backups=_safe_backups() if access.has_role(g.user, "admin") else None, api=api, validation_stats=vstats,
+    return render("admin/observability.html", backups=platform.overview() if g.user.is_system else None, can_run_backups=g.user.is_system, acc_backups=_safe_backups() if g.user.is_system else None, api=api, validation_stats=vstats,
                   jobs=Session.scalars(select(JobRun).order_by(JobRun.started_at.desc()).limit(20)).all(),
                   outbox=Session.scalar(select(func.count()).select_from(OutboxEvent)) or 0,
                   last_events=Session.scalars(select(OutboxEvent).order_by(OutboxEvent.seq.desc()).limit(30)).all(),

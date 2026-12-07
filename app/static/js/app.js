@@ -9,6 +9,23 @@
   function opt(value, label) { var o = document.createElement("option"); o.value = value; o.textContent = label == null ? value : label; return o; }
   function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
 
+  /* ---------------------------------------------------------------- menu unique (mobile) */
+  (function () {
+    var toggle = $("#nav-toggle"), menu = $("#mobile-menu"), bar = $(".topbar");
+    if (!toggle || !menu || !bar) return;
+    function setMenu(open) {
+      bar.classList.toggle("open", open);
+      document.body.classList.toggle("menu-open", open);
+      menu.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
+    }
+    toggle.addEventListener("click", function () { setMenu(!bar.classList.contains("open")); });
+    menu.addEventListener("click", function (e) { if (e.target.closest("a")) setMenu(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
+    window.addEventListener("resize", function () { if (window.innerWidth > 820) setMenu(false); });
+  })();
+
   /* ---------------------------------------------------------------- messages flash */
   $$(".alert[data-autoclose]").forEach(function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 7000); });
   document.addEventListener("click", function (e) {

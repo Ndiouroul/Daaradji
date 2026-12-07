@@ -1657,3 +1657,85 @@ Elle doit permettre à un parent de trouver un enseignant de confiance, à un en
 **La priorité est de construire une plateforme solide, accessible et adaptée au Sénégal, sur laquelle pourront progressivement se développer des services pédagogiques plus avancés.**
 
 **DAARADJI — L'apprentissage à portée de tous.**
+
+# Annexe — Pile de données et préparation de la version 2
+
+*Ajoutée le 2026-12-06. Décision du propriétaire. Règles communes : `readme_cons.md` §35.*
+
+## Trois systèmes de données, propres à Daaradji
+
+La pile Docker de Daaradji a **ses propres** instances. Aucune base n'est partagée avec un autre projet.
+
+- **PostgreSQL** : la source de vérité, avec une base séparée pour la comptabilité. Toute écriture métier commence ici.
+- **SeaweedFS**, bucket `darrajii-files` : tous les fichiers (ressources pédagogiques (PDF et pages converties), documents des enseignants, médias). Ce stockage est toujours actif (`DX_STORAGE_BACKEND=s3` par défaut). Les fichiers sont servis par l'application après contrôle d'accès. Y-GPU les lit par un lien signé qui expire après 15 minutes (`/media/t`). À l'initialisation, les fichiers de l'ancien stockage local sont repris dans le bucket sans rien écraser.
+- **ArangoDB**, base `darrajii` : les **relations entre entités**. C'est une projection de PostgreSQL, réconciliée par le worker toutes les `GRAPH_SYNC_SECONDS` (300 s par défaut) et reconstructible à tout moment. Une panne d'ArangoDB ne bloque aucune opération.
+
+Identifiants dans `.env` (générés par `socle/integrate_datastack.py`, mode 600) : `DX_SEAWEED_ACCESS_KEY`, `DX_SEAWEED_SECRET_KEY`, `DX_ARANGO_PASSWORD`. La configuration S3 de SeaweedFS (`seaweedfs-s3.local.json`) est générée et n'est pas versionnée. Les sauvegardes chiffrées comprennent PostgreSQL, le bucket et l'export JSONL du graphe.
+
+## Graphe des relations (`services/graph.py`, graphe `daaradji`)
+
+Le graphe ne contient aucune donnée personnelle : ni e-mail, ni téléphone, ni nom de personne, ni adresse, ni coordonnées, ni montant de paiement. Le test `tests/test_graph.py` le vérifie.
+
+Sommets :
+
+| Collection | Table source | Attributs copiés |
+|---|---|---|
+| `users` | `User` | role, state |
+| `learners` | `Learner` | cycle, class_code, series |
+| `institutions` | `Institution` | kind, slug, name, region, commune, status |
+| `groups` | `TutorGroup` | name, subject, class_code, mode, status |
+| `offerings` | `Offering` | kind, title, subject, class_code, mode, status |
+| `enrollments` | `Enrollment` | number, formula_code, subject, class_code, mode, start_date |
+| `lessons` | `Lesson` | number, subject, class_code, start_at, mode, status |
+| `curricula` | `CurriculumVersion` | number, status |
+| `skills` | `CurriculumNode` | kind, code, name, active |
+| `resources` | `Resource` | title, kind, subject, class_code, visibility, status |
+| `assessments` | `Assessment` | title, kind, subject, class_code, status |
+| `paths` | `LearningPath` | title, status |
+| `plans` | `Plan` | code, name, audience, active |
+
+Arêtes :
+
+| Relation | Sens | Source (clé → clé) |
+|---|---|---|
+| `is_user` | `learners` → `users` | `Learner` (id → user_id) |
+| `guardian_of` | `users` → `learners` | `Learner` (guardian_id → id) |
+| `owns` | `users` → `institutions` | `Institution` (owner_id → id) |
+| `member_of` | `users` → `institutions` | `InstitutionMember` (user_id → institution_id) |
+| `leads` | `users` → `groups` | `TutorGroup` (tutor_id → id) |
+| `group_of` | `groups` → `institutions` | `TutorGroup` (id → institution_id) |
+| `offers` | `users` → `offerings` | `Offering` (tutor_id → id) |
+| `offering_of` | `offerings` → `institutions` | `Offering` (id → institution_id) |
+| `enrolled_in` | `learners` → `enrollments` | `Enrollment` (learner_id → id) |
+| `taught_by` | `enrollments` → `users` | `Enrollment` (id → tutor_id) |
+| `enrollment_group` | `enrollments` → `groups` | `Enrollment` (id → group_id) |
+| `enrollment_offering` | `enrollments` → `offerings` | `Enrollment` (id → offering_id) |
+| `lesson_of` | `lessons` → `enrollments` | `Lesson` (id → enrollment_id) |
+| `lesson_group` | `lessons` → `groups` | `Lesson` (id → group_id) |
+| `attends` | `learners` → `lessons` | `LessonParticipant` (learner_id → lesson_id) |
+| `in_curriculum` | `skills` → `curricula` | `CurriculumNode` (id → version_id) |
+| `child_of` | `skills` → `skills` | `CurriculumNode` (id → parent_id) |
+| `requires` | `skills` → `skills` | `SkillPrerequisite` (skill_id → prerequisite_id) |
+| `masters` | `learners` → `skills` | `SkillMastery` (learner_id → skill_id) |
+| `authored` | `users` → `resources` | `Resource` (owner_id → id) |
+| `assigned` | `assessments` → `learners` | `AssessmentAssignment` (assessment_id → learner_id) |
+| `follows` | `learners` → `paths` | `LearningPath` (learner_id → id) |
+| `subscribed` | `users` → `plans` | `ProSubscription` (user_id → plan_id) |
+
+Lecture des relations : `graph.neighbors("<collection>", "<id>", depth)`.
+
+## Version 2 : architecture hexagonale
+
+La version 2 réorganisera Daaradji en ports et adaptateurs, selon la cible commune de `readme_cons.md` §35.4 :
+- `domain/` : règles métier en Python pur ;
+- `application/` : cas d'usage ;
+- `ports/` : interfaces ;
+- `adapters/` : PostgreSQL, SeaweedFS, ArangoDB, Y-GPU, paiements, e-mail, comptabilité, web.
+
+Pour la migration :
+- le module de stockage actuel devient l'adaptateur SeaweedFS du port `FileStore` ;
+- `services/graph.py` devient la déclaration du graphe côté domaine et l'adaptateur ArangoDB du port `RelationGraph` ;
+- les modules `services/*.py` se répartissent entre `domain/` et `application/` ;
+- les tests actuels restent le filet de sécurité de la migration.
+
+La pile de données ne change pas.

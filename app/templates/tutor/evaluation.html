@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "socle/drawer.html" import drawer, drawer_button %}
 {% from "partials/macros.html" import head, csrf with context %}
 {% block title %}{{ a.title }}{% endblock %}
 {% block content %}
-{% call head(a.title, kinds.get(a.kind, a.kind) ~ ' · ' ~ (a.subject | subject) ~ (' · ' ~ (a.class_code | cls) if a.class_code else ''), back=url_for('tutor.evaluations')) %}{{ status('assessment', a.status) }}
+{% call head(a.title, kinds.get(a.kind, a.kind) ~ ' · ' ~ (a.subject | subject) ~ (' · ' ~ (a.class_code | cls) if a.class_code else ''), back=url_for('tutor.evaluations')) %}{% if a.status == 'draft' %}{{ drawer_button('d-question', 'Ajouter une question', 'fa-circle-question', 'btn') }}{% endif %}{{ status('assessment', a.status) }}
   <form method="post">{{ csrf() }}<button class="btn sm light" name="action" value="duplicate">Dupliquer</button></form>
   {% if a.status == 'draft' %}<form method="post" data-confirm="Publier ? Les questions ne seront plus modifiables.">{{ csrf() }}<button class="btn sm" name="action" value="publish">Publier</button></form>{% endif %}{% endcall %}
 {% if a.ai_generated %}<div class="alert warning">Brouillon généré automatiquement : vérifiez chaque énoncé, réponse et barème avant de publier.</div>{% endif %}
@@ -15,7 +16,18 @@
   {% if q.answer.guide %}<div class="small muted">Barème : {{ q.answer.guide }}</div>{% endif %}
   {% if a.status == 'draft' %}<form method="post" class="right">{{ csrf() }}<input type="hidden" name="action" value="remove_question"><input type="hidden" name="question_id" value="{{ q.id }}"><button class="btn sm ghost">Supprimer</button></form>{% endif %}</div>
 {% else %}<div class="card"><p class="muted">Aucune question.</p></div>{% endfor %}
-{% if a.status == 'draft' %}<form class="card" method="post" data-question-form>{{ csrf() }}<input type="hidden" name="action" value="question"><h3>Ajouter une question</h3>
+
+</div><aside>
+  {% if a.status == 'published' %}<form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="assign"><h3>Assigner</h3>
+    {% for lr in learners %}<label class="check"><input type="checkbox" name="learner_ids" value="{{ lr.id }}"> <span>{{ lr.public_name }} ({{ lr.class_code | cls }})</span></label>{% else %}<p class="small muted">Aucun apprenant inscrit à vos cours.</p>{% endfor %}
+    <input type="number" name="due_days" min="1" max="60" placeholder="À rendre sous (jours)"><button class="btn sm">Assigner</button></form>{% endif %}
+  {% if a.status == 'draft' %}<form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="save"><h3>Paramètres</h3>
+    <input name="title" required maxlength="160" value="{{ a.title }}"><select name="kind">{% for k, l in kinds.items() %}<option value="{{ k }}" {{ 'selected' if a.kind == k }}>{{ l }}</option>{% endfor %}</select>
+    <input type="hidden" name="subject" value="{{ a.subject }}"><input type="hidden" name="class_code" value="{{ a.class_code }}">
+    <input type="number" name="time_limit_min" min="0" max="240" value="{{ a.time_limit_min or 0 }}"><textarea name="instructions" maxlength="4000">{{ a.instructions }}</textarea><button class="btn sm light">Enregistrer</button></form>{% endif %}
+</aside></div>
+{% if a.status == 'draft' %}{% call drawer('d-question', 'Ajouter une question', 'fa-circle-question', '') %}
+  <form data-ajax class="form" method="post" data-question-form>{{ csrf() }}<input type="hidden" name="action" value="question">
   <select name="qtype" data-qtype>{% for k, l in qtypes.items() if k != 'scale' %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
   <div data-q="comprehension"><label>Texte support</label><textarea name="passage" maxlength="8000"></textarea></div>
   <label>Énoncé</label><textarea name="prompt" required maxlength="4000"></textarea>
@@ -26,14 +38,7 @@
   <div data-q="essay comprehension practical"><label>Barème / éléments attendus</label><textarea name="guide" maxlength="2000"></textarea></div>
   <label>Points</label><input type="number" name="points" min="0.5" max="20" step="0.5" value="1">
   {% if skills %}<label>Compétences évaluées</label><select name="skills" multiple size="5">{% for sid, label in skills %}<option value="{{ sid }}">{{ label }}</option>{% endfor %}</select>{% endif %}
-  <label>Explication (montrée après correction)</label><textarea name="explanation" maxlength="2000"></textarea><button class="btn">Ajouter</button></form>{% endif %}
-</div><aside>
-  {% if a.status == 'published' %}<form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="assign"><h3>Assigner</h3>
-    {% for lr in learners %}<label class="check"><input type="checkbox" name="learner_ids" value="{{ lr.id }}"> <span>{{ lr.public_name }} ({{ lr.class_code | cls }})</span></label>{% else %}<p class="small muted">Aucun apprenant inscrit à vos cours.</p>{% endfor %}
-    <input type="number" name="due_days" min="1" max="60" placeholder="À rendre sous (jours)"><button class="btn sm">Assigner</button></form>{% endif %}
-  {% if a.status == 'draft' %}<form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="save"><h3>Paramètres</h3>
-    <input name="title" required maxlength="160" value="{{ a.title }}"><select name="kind">{% for k, l in kinds.items() %}<option value="{{ k }}" {{ 'selected' if a.kind == k }}>{{ l }}</option>{% endfor %}</select>
-    <input type="hidden" name="subject" value="{{ a.subject }}"><input type="hidden" name="class_code" value="{{ a.class_code }}">
-    <input type="number" name="time_limit_min" min="0" max="240" value="{{ a.time_limit_min or 0 }}"><textarea name="instructions" maxlength="4000">{{ a.instructions }}</textarea><button class="btn sm light">Enregistrer</button></form>{% endif %}
-</aside></div>
+  <label>Explication (montrée après correction)</label><textarea name="explanation" maxlength="2000"></textarea><button class="btn">Ajouter</button></form>
+{% endcall %}
+{% endif %}
 {% endblock %}
